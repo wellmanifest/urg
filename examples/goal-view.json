@@ -1,0 +1,71 @@
+{
+  "schema": "wellmanifest.urg/goal-view/v1alpha1",
+  "goal": "urn:example:goal:1",
+  "revision": 1,
+  "goal_digest": "sha256:2dd52ba5cb82353b72a553829a0384db91942293811bee14666e328338ac0d59",
+  "as_of": "urt:v1:instant:2026-12-24T12:00:00Z",
+  "facts": [
+    {
+      "gap": "urn:uritime:gap:demo-diameter",
+      "value": {
+        "type": "decimal",
+        "value": "12.5"
+      }
+    }
+  ],
+  "unknowns": [],
+  "contradictions": [
+    {
+      "id": "speed-accuracy",
+      "state": "assumed",
+      "open_sides": [
+        "improves",
+        "worsens"
+      ]
+    }
+  ],
+  "research": [
+    {
+      "gap": "urn:uritime:gap:demo-diameter",
+      "state": "answered"
+    }
+  ],
+  "performers": [
+    {
+      "performer": "urn:example:performer:1",
+      "requirements": [
+        {
+          "competence": "calibrated_measurement",
+          "frame": "fixture-taxonomy-1",
+          "state": "verified",
+          "contexts": 2,
+          "evidence": [
+            "urn:example:trial:1",
+            "urn:example:trial:2"
+          ],
+          "denied": [],
+          "ignored": []
+        }
+      ]
+    },
+    {
+      "performer": "urn:example:performer:2",
+      "requirements": [
+        {
+          "competence": "calibrated_measurement",
+          "frame": "fixture-taxonomy-1",
+          "state": "untested_environment",
+          "contexts": 1,
+          "evidence": [
+            "urn:example:trial:3"
+          ],
+          "denied": [],
+          "ignored": []
+        }
+      ]
+    }
+  ],
+  "candidates": [
+    "urn:example:performer:1"
+  ]
+}

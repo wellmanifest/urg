@@ -1,0 +1,74 @@
+[
+  {
+    "schema": "wellmanifest.urg/evidence/v1alpha1",
+    "id": "urn:example:trial:1",
+    "source": "urn:example:auditor:1",
+    "scope": "scope://github.com/wellmanifest/urg",
+    "target": "urn:example:performer:1",
+    "property": "calibrated_measurement",
+    "unit": "1",
+    "frame": "fixture-taxonomy-1",
+    "phenomenon": "urt:v1:instant:2026-12-24T08:00:00Z",
+    "region": null,
+    "conditions": {
+      "temperature_c": {
+        "type": "decimal",
+        "value": "20"
+      }
+    },
+    "known_at": "urt:v1:instant:2026-12-24T08:00:00Z",
+    "outcome": "observed",
+    "value": {
+      "type": "boolean",
+      "value": true
+    }
+  },
+  {
+    "schema": "wellmanifest.urg/evidence/v1alpha1",
+    "id": "urn:example:trial:2",
+    "source": "urn:example:auditor:1",
+    "scope": "scope://github.com/wellmanifest/urg",
+    "target": "urn:example:performer:1",
+    "property": "calibrated_measurement",
+    "unit": "1",
+    "frame": "fixture-taxonomy-1",
+    "phenomenon": "urt:v1:instant:2026-12-24T08:10:00Z",
+    "region": null,
+    "conditions": {
+      "temperature_c": {
+        "type": "decimal",
+        "value": "35"
+      }
+    },
+    "known_at": "urt:v1:instant:2026-12-24T08:10:00Z",
+    "outcome": "observed",
+    "value": {
+      "type": "boolean",
+      "value": true
+    }
+  },
+  {
+    "schema": "wellmanifest.urg/evidence/v1alpha1",
+    "id": "urn:example:trial:3",
+    "source": "urn:example:auditor:1",
+    "scope": "scope://github.com/wellmanifest/urg",
+    "target": "urn:example:performer:2",
+    "property": "calibrated_measurement",
+    "unit": "1",
+    "frame": "fixture-taxonomy-1",
+    "phenomenon": "urt:v1:instant:2026-12-24T08:20:00Z",
+    "region": null,
+    "conditions": {
+      "temperature_c": {
+        "type": "decimal",
+        "value": "35"
+      }
+    },
+    "known_at": "urt:v1:instant:2026-12-24T08:20:00Z",
+    "outcome": "observed",
+    "value": {
+      "type": "boolean",
+      "value": true
+    }
+  }
+]

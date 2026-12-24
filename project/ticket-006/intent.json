@@ -1,0 +1,31 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-006",
+  "summary": "Add goal, competence, contradiction and research profiles (URG-03)",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-006/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/SPEC.md",
+    "examples/competence-evidence.json",
+    "examples/goal-view.json",
+    "examples/goal.json",
+    "schemas/goal-view.schema.json",
+    "schemas/goal.schema.json",
+    "standard/profiles.py",
+    "tests/test_profiles.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}

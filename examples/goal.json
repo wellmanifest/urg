@@ -1,0 +1,50 @@
+{
+  "schema": "wellmanifest.urg/goal/v1alpha1",
+  "id": "urn:example:goal:1",
+  "revision": 1,
+  "previous": null,
+  "scope": "scope://github.com/wellmanifest/urg",
+  "recorded_at": "urt:v1:instant:2026-12-24T09:00:00Z",
+  "outcome": "The diameter of the example part is known at 20 degrees Celsius.",
+  "environment": {
+    "temperature_c": {
+      "type": "decimal",
+      "value": "20"
+    }
+  },
+  "gaps": [
+    "urn:uritime:gap:demo-diameter"
+  ],
+  "requirements": [
+    {
+      "competence": "calibrated_measurement",
+      "frame": "fixture-taxonomy-1",
+      "min_contexts": 2
+    }
+  ],
+  "contradictions": [
+    {
+      "id": "speed-accuracy",
+      "kind": "technical",
+      "action": "Raise the cutting speed.",
+      "improves": {
+        "target": "urn:example:part:1",
+        "property": "cycle_time"
+      },
+      "worsens": {
+        "target": "urn:example:part:1",
+        "property": "diameter"
+      },
+      "basis": "Synthetic assumption that a faster cut is less accurate.",
+      "evidence": []
+    }
+  ],
+  "research": [
+    {
+      "gap": "urn:uritime:gap:demo-diameter",
+      "method": "Measure the part once with a calibrated tool.",
+      "refuted_by": "A measured diameter other than 12 mm.",
+      "review_at": "urt:v1:instant:2026-12-24T11:30:00Z"
+    }
+  ]
+}
