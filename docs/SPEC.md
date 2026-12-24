@@ -1,6 +1,7 @@
 # URG specification
 
-Status: experimental. The reference implementation is `standard/reference.py`.
+Status: experimental. The reference implementation is `standard/reference.py`
+and, for goals, `standard/profiles.py`.
 
 ## 1. Records
 
@@ -92,9 +93,55 @@ Later revisions and later evidence do not change the view of an earlier `as_of`.
 holds when records are added with true `recorded_at` and `known_at` values. The caller
 must protect those values; URG does not verify them.
 
-## 6. Limits
+## 6. Goals
+
+A **goal** (`goal/v1alpha1`) states a required outcome and the environment in which it must
+hold. It lists the gaps that matter, the required competences, the known contradictions and
+the planned research. It has revisions like a gap: a changed environment is a new revision.
+
+`view_goal` computes a **goal view** at `as_of` from the goal, the full history of its gaps
+and the evidence. It shows facts (`resolved` gaps) and unknowns (all other gaps) separately.
+
+### 6.1 Competence
+
+A competence result is an ordinary evidence record. `target` is the performer, `property`
+the competence, `frame` the taxonomy and its version, `conditions` the environment of the
+trial, `unit` is `"1"`, `region` is `null` and `value` is boolean. `source` is the verifier.
+
+In each environment only the newest result counts. If results of the same time differ, the
+failure counts. The first matching row gives the state of a requirement:
+
+| State | Rule |
+| --- | --- |
+| `failed` | The result in the environment of the goal is a failure |
+| `verified` | It is a success, and at least `min_contexts` environments have a success |
+| `insufficient_contexts` | It is a success, but too few environments have one |
+| `untested_environment` | There are results, but none in the environment of the goal |
+| `access_denied` | There are no results, and access was refused |
+| `unknown` | Nothing applies |
+
+- `min_contexts` is at least 2, and environments are compared exactly.
+- A performer cannot verify itself, even if the caller accepts it as a source.
+- `candidates` lists performers with every requirement `verified`. A goal without
+  requirements has no candidates.
+
+### 6.2 Contradictions
+
+A contradiction says that one action improves one parameter and worsens another. In TRIZ
+terms it is `technical` with two parameters and `physical` with opposite demands on one.
+It is `supported` when its listed evidence has an accepted observation for both sides, and
+`assumed` otherwise. Support does not prove that the action is the cause.
+
+### 6.3 Research
+
+A research entry names the gap, the method, the signal that would refute the hypothesis and
+a review time. It is `answered` when the gap is resolved, `review_due` from `review_at`, and
+`open` before that.
+
+## 7. Limits
 
 - An assessment grants no authority and starts no work.
 - The JSON Schemas check shape. Date validity, order of bounds and time order are
   checked by the reference implementation.
-- Capabilities and contradiction profiles are task URG-03.
+- A goal view assigns nobody. A proposal and an owner need a separate decision.
+- URG does not detect that a verifier and a performer are related under different URIs.
