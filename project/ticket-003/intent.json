@@ -1,0 +1,95 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-003",
+  "summary": "Bind late evidence to the original gap and hypothesis (URG-02)",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-003/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/SPEC.md",
+    "examples/**",
+    "schemas/**",
+    "standard/reference.py",
+    "tests/test_reference.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "aea91d40487738b36a72678b3d47cf4d5a55b950",
+    "targetBranch": "main",
+    "outcome": "Late evidence is compared with the exact hypothesis it answers, and an earlier view can be rebuilt.",
+    "nonGoals": [
+      "Verify who wrote a timestamp.",
+      "Add tolerances or unit conversion.",
+      "Add capability or contradiction profiles (URG-03)."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 9,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Compute the hypothesis review as a separate record bound to the revision digest. Add recorded_at to the gap, so a hypothesis written after the fact is not shown as a forecast.",
+      "components": [
+        {
+          "name": "urg-contract",
+          "paths": [
+            "docs/**",
+            "schemas/**",
+            "standard/**",
+            "examples/**",
+            "tests/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit; no other project uses the contract yet."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Replay at an earlier `as_of` gives the same bytes after later records are added."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "A corrected hypothesis or address does not hide the earlier refuted hypothesis."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "The local governance gate passes."
+      }
+    ]
+  }
+}

@@ -9,12 +9,15 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Iterable
 
-GAP_SCHEMA = "wellmanifest.urg/gap/v1alpha1"
+GAP_SCHEMA = "wellmanifest.urg/gap/v1alpha2"
 EVIDENCE_SCHEMA = "wellmanifest.urg/evidence/v1alpha1"
 ASSESSMENT_SCHEMA = "wellmanifest.urg/assessment/v1alpha1"
+REVIEW_SCHEMA = "wellmanifest.urg/hypothesis-review/v1alpha1"
 
 STATES = ("unknown", "access_denied", "partial", "resolved", "contradicted")
+VERDICTS = ("untested", "supported", "confirmed", "refuted", "disputed")
 SUBJECT_FIELDS = ("scope", "target", "property", "unit", "frame")
+ADDRESS_FIELDS = (*SUBJECT_FIELDS, "phenomenon", "region", "conditions")
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _DOMAIN = r"(?![a-z0-9.-]*\.\.)[a-z0-9](?:[a-z0-9.-]{0,61}[a-z0-9])?"
@@ -161,7 +164,7 @@ def _subject(record: dict) -> None:
 
 def validate_gap(gap: Any) -> dict:
     _closed(gap, ("schema", "id", "revision", "previous", *SUBJECT_FIELDS, "phenomenon", "region",
-                  "conditions", "recognized_at", "hypothesis", "expected_evidence"), "gap")
+                  "conditions", "recognized_at", "recorded_at", "hypothesis", "expected_evidence"), "gap")
     if gap["schema"] != GAP_SCHEMA:
         raise UrgError("URG-SHAPE-001", "unsupported gap schema")
     _match(_GAP_ID, gap["id"], "URG-ADDRESS-001", "gap id")
@@ -173,7 +176,9 @@ def validate_gap(gap: Any) -> dict:
         _match(_DIGEST, gap["previous"], "URG-REVISION-001", "previous")
     _subject(gap)
     parse_time(gap["phenomenon"])
-    parse_instant(gap["recognized_at"], "recognized_at")
+    recognized = parse_instant(gap["recognized_at"], "recognized_at")
+    if parse_instant(gap["recorded_at"], "recorded_at") < recognized:
+        raise UrgError("URG-TIME-004", "a gap cannot be recorded before it was recognized")
     if gap["hypothesis"] is not None:
         _closed(gap["hypothesis"], ("value", "basis"), "hypothesis")
         _value(gap["hypothesis"]["value"], "hypothesis value")
@@ -219,6 +224,8 @@ def validate_revision(previous: Any, current: Any) -> dict:
     for field in ("id", "scope", "recognized_at"):
         if current[field] != previous[field]:
             raise UrgError("URG-REVISION-002", f"a revision cannot change {field}")
+    if parse_instant(current["recorded_at"]) <= parse_instant(previous["recorded_at"]):
+        raise UrgError("URG-REVISION-003", "a revision must be recorded after the earlier record")
     return current
 
 
@@ -245,8 +252,8 @@ def assess(gap: Any, evidence: Iterable[Any], *, as_of: str, accepted_sources: I
     """
     validate_gap(gap)
     moment = parse_instant(as_of, "as_of")
-    if moment < parse_instant(gap["recognized_at"]):
-        raise UrgError("URG-TIME-003", "the gap was not recognized yet at as_of")
+    if moment < parse_instant(gap["recorded_at"]):
+        raise UrgError("URG-TIME-003", "this gap revision was not recorded yet at as_of")
     accepted = frozenset(accepted_sources)
     when, where = parse_time(gap["phenomenon"]), _region(gap["region"])
 
@@ -294,4 +301,62 @@ def assess(gap: Any, evidence: Iterable[Any], *, as_of: str, accepted_sources: I
         "evidence": sorted(item["id"] for _, _, item in used),
         "denied": sorted(denied),
         "ignored": sorted(ignored, key=lambda entry: entry["id"]),
+    }
+
+
+def review_hypothesis(gap: Any, evidence: Iterable[Any], *, as_of: str, accepted_sources: Iterable[str]) -> dict:
+    """Compare the hypothesis of one exact gap revision with what was known at ``as_of``."""
+    evidence = list(evidence)
+    assessment = assess(gap, evidence, as_of=as_of, accepted_sources=accepted_sources)
+    if gap["hypothesis"] is None:
+        raise UrgError("URG-HYPOTHESIS-001", "this gap revision has no hypothesis")
+    expected = gap["hypothesis"]["value"]
+    recorded = parse_instant(gap["recorded_at"])
+    used = {item["id"]: item for item in evidence if item["id"] in assessment["evidence"]}
+    if assessment["state"] == "contradicted":
+        verdict = "disputed"
+    elif any(item["value"] != expected for item in used.values()):
+        verdict = "refuted"  # The hypothesis claims one value everywhere, so one counterexample is enough.
+    elif assessment["state"] == "resolved":
+        verdict = "confirmed"
+    else:
+        verdict = "supported" if used else "untested"
+    late = {name for name, item in used.items() if parse_instant(item["known_at"]) > recorded}
+    return {
+        "schema": REVIEW_SCHEMA,
+        "gap": gap["id"],
+        "revision": gap["revision"],
+        "gap_digest": assessment["gap_digest"],
+        "as_of": as_of,
+        "hypothesis": gap["hypothesis"],
+        "forecast": recorded < parse_time(gap["phenomenon"]).start,
+        "state": assessment["state"],
+        "verdict": verdict,
+        "late_evidence": sorted(late),
+        "prior_evidence": sorted(set(used) - late),
+    }
+
+
+def replay(history: Iterable[Any], evidence: Iterable[Any], *, as_of: str, accepted_sources: Iterable[str]) -> dict:
+    """Rebuild the view at ``as_of`` from every revision of one gap, oldest first."""
+    history, evidence, accepted = list(history), list(evidence), frozenset(accepted_sources)
+    if not history or validate_gap(history[0])["revision"] != 1:
+        raise UrgError("URG-REVISION-001", "history must start with revision 1")
+    for previous, current in zip(history, history[1:]):
+        validate_revision(previous, current)
+    moment = parse_instant(as_of, "as_of")
+    known = [gap for gap in history if parse_instant(gap["recorded_at"]) <= moment]
+    if not known:
+        raise UrgError("URG-TIME-003", "the gap was not recorded yet at as_of")
+    current = known[-1]
+    return {
+        "revision": current["revision"],
+        "assessment": assess(current, evidence, as_of=as_of, accepted_sources=accepted),
+        "reviews": [
+            {
+                "changed_address": [field for field in ADDRESS_FIELDS if gap[field] != current[field]],
+                "review": review_hypothesis(gap, evidence, as_of=as_of, accepted_sources=accepted),
+            }
+            for gap in known if gap["hypothesis"] is not None
+        ],
     }

@@ -1,7 +1,7 @@
 {
   "schema": "wellmanifest.urg/assessment/v1alpha1",
   "gap": "urn:uritime:gap:demo-diameter",
-  "gap_digest": "sha256:ceed2e32bec5e2864b5d496f36a2973b15cd0bae0230b7cb283df2965ee302f0",
+  "gap_digest": "sha256:085f732a8c480a55e3340c9fb12ac38c02265695b7bb833359e57c5da9bcc07a",
   "as_of": "urt:v1:instant:2026-12-24T12:00:00Z",
   "state": "resolved",
   "value": {

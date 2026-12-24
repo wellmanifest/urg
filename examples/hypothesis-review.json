@@ -1,0 +1,21 @@
+{
+  "schema": "wellmanifest.urg/hypothesis-review/v1alpha1",
+  "gap": "urn:uritime:gap:demo-diameter",
+  "revision": 1,
+  "gap_digest": "sha256:085f732a8c480a55e3340c9fb12ac38c02265695b7bb833359e57c5da9bcc07a",
+  "as_of": "urt:v1:instant:2026-12-24T12:00:00Z",
+  "hypothesis": {
+    "value": {
+      "type": "decimal",
+      "value": "12"
+    },
+    "basis": "Nominal size from a synthetic drawing."
+  },
+  "forecast": true,
+  "state": "resolved",
+  "verdict": "refuted",
+  "late_evidence": [
+    "urn:example:observation:1"
+  ],
+  "prior_evidence": []
+}
