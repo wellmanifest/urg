@@ -1,0 +1,37 @@
+{
+  "schema": "wellmanifest.urg/gap/v1alpha1",
+  "id": "urn:uritime:gap:demo-diameter",
+  "revision": 1,
+  "previous": null,
+  "scope": "scope://github.com/wellmanifest/urg",
+  "target": "urn:example:part:1",
+  "property": "diameter",
+  "unit": "mm",
+  "frame": "fixture-frame",
+  "phenomenon": "urt:v1:instant:2026-12-24T10:00:00Z",
+  "region": {
+    "x": [
+      "0",
+      "0"
+    ],
+    "y": [
+      "0",
+      "0"
+    ]
+  },
+  "conditions": {
+    "temperature_c": {
+      "type": "decimal",
+      "value": "20"
+    }
+  },
+  "recognized_at": "urt:v1:instant:2026-12-24T09:00:00Z",
+  "hypothesis": {
+    "value": {
+      "type": "decimal",
+      "value": "12"
+    },
+    "basis": "Nominal size from a synthetic drawing."
+  },
+  "expected_evidence": "One calibrated measurement at the point, time and temperature of the gap."
+}

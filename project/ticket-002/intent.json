@@ -1,0 +1,89 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-002",
+  "summary": "Versioned URG gap record with URN, URT and scope (URG-01)",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-002/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/README.md",
+    "docs/SPEC.md",
+    "examples/**",
+    "schemas/**",
+    "standard/reference.py",
+    "tests/test_reference.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "9afbbfc966cb6b05493a7879b3e98ef8f0c8e87d",
+    "targetBranch": "main",
+    "outcome": "A gap in knowledge is a versioned, addressable record that can be assessed from what was known at a given moment.",
+    "nonGoals": [
+      "Compare a hypothesis with late evidence (URG-02).",
+      "Add capability or contradiction profiles (URG-03).",
+      "Store records or connect to URI Bus."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 60,
+    "budgets": {
+      "maxImplementationFiles": 9,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Reuse URN, URT and scope addresses instead of a new URI scheme. Keep the assessment outside the gap record, let the caller name accepted sources, and use only the Python standard library.",
+      "components": [
+        {
+          "name": "urg-contract",
+          "paths": [
+            "docs/**",
+            "schemas/**",
+            "standard/**",
+            "examples/**",
+            "tests/**"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit; no other project uses the contract yet."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Address, time, region, condition, refusal, conflict and revision cases."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Local gate."
+      }
+    ]
+  }
+}
