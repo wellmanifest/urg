@@ -138,7 +138,35 @@ A research entry names the gap, the method, the signal that would refute the hyp
 a review time. It is `answered` when the gap is resolved, `review_due` from `review_at`, and
 `open` before that.
 
-## 7. Limits
+## 7. Closing and reopening
+
+URG has no event for closing a gap. An assessment is computed again at any `as_of`, so its
+state can change when evidence is added. A decision that a gap is closed is a separate,
+append-only fact in an existing format, and it uses the same `urn:uritime:gap:` identifier:
+
+| Place | Format | Events |
+| --- | --- | --- |
+| Documentation of a repository | DOCS-014 in [`wellmanifest/docs`](https://github.com/wellmanifest/docs/blob/main/docs/standard/POLICY.md) | `opened`, `resolved`, `reopened` |
+| Event stream | [`uribus.plan_events`](https://github.com/uritime/uribus/blob/main/docs/information/plan-events.md) | `plan.gap.opened`, `plan.gap.resolved`, `plan.gap.reopened` |
+
+An assessment can be the source of the evidence that such a record needs:
+
+| Assessment | Evidence result |
+| --- | --- |
+| `resolved` | `met`, if the closing criterion asks only for the value of the gap |
+| `contradicted`, after the gap was closed | `invalidated` |
+| `partial`, `unknown` or `access_denied` | none: missing knowledge does not refute a closed gap |
+
+- The evidence is recorded by an actor and checked by another verifier. A sensor or the
+  `source` of a URG record cannot close a gap, and `resolved` does not close it by itself.
+- Name the assessment by its digest and `as_of`, and give the revision of the examined source.
+  Without them the result cannot be repeated.
+- A repeated observation keeps its `id` and counts once. The same `id` with other content is an
+  error, not new evidence.
+- A corrected target, unit or region is a new URG revision. In DOCS-014 another context or
+  criterion is a new gap.
+
+## 8. Limits
 
 - An assessment grants no authority and starts no work.
 - The JSON Schemas check shape. Date validity, order of bounds and time order are
