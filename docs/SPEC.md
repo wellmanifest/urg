@@ -1,12 +1,15 @@
-# URG specification, `v1alpha1`
+# URG specification
 
 Status: experimental. The reference implementation is `standard/reference.py`.
 
 ## 1. Records
 
 A **gap** says what is not known. An **evidence** record says what one source
-observed, or that access was refused. An **assessment** is computed from both and
-is never stored inside the gap.
+observed, or that access was refused. An **assessment** and a **hypothesis review**
+are computed from both and are never stored inside the gap.
+
+The gap record is `v1alpha2`; the other records are `v1alpha1`. Gap `v1alpha1` had no
+`recorded_at` and is not accepted.
 
 | Need | Field | Form |
 | --- | --- | --- |
@@ -19,6 +22,7 @@ is never stored inside the gap.
 | Point or area | `region` | `null`, or `[minimum, maximum]` for each axis |
 | Conditions | `conditions` | named typed values |
 | When the gap was noticed | `recognized_at` | URT instant |
+| When this revision was written | `recorded_at` | URT instant |
 | Assumption | `hypothesis` | `null`, or a value and its basis |
 | What would settle it | `expected_evidence` | text |
 
@@ -54,13 +58,43 @@ The first matching row gives the state:
 ## 3. Revisions
 
 A revision has a number one higher than the earlier record and carries its digest.
-It keeps `id`, `scope` and `recognized_at`. The digest is SHA-256 over RFC 8785
+It keeps `id`, `scope` and `recognized_at`, and its `recorded_at` is later. Other
+fields can be corrected, including the address. The digest is SHA-256 over RFC 8785
 canonical JSON.
 
-## 4. Limits
+## 4. Hypothesis review
+
+A hypothesis claims one value for the whole time and region of the gap. A review
+compares it with the evidence that applies at `as_of`. It is tied by `gap_digest` to
+the revision that states the hypothesis, not to the newest one.
+
+| Verdict | Rule |
+| --- | --- |
+| `disputed` | The assessment is `contradicted` |
+| `refuted` | An applicable observation has another value, also for a part of the gap |
+| `confirmed` | The assessment is `resolved` with the same value |
+| `supported` | The assessment is `partial` and every observation has the same value |
+| `untested` | No observation applies |
+
+- Refusals and ignored evidence never support or refute a hypothesis.
+- Values are compared exactly. A tolerance is not part of this version.
+- `forecast` is true when the revision was recorded before the phenomenon started.
+- `late_evidence` became known after the revision was recorded. `prior_evidence` was
+  already known, so agreement with it is not a successful prediction.
+
+## 5. Replay
+
+`replay` takes every revision of one gap and rebuilds the view at `as_of`. It uses the
+newest revision recorded by then and reviews each earlier hypothesis on its own terms.
+`changed_address` lists the address fields that differ from the revision in force.
+
+Later revisions and later evidence do not change the view of an earlier `as_of`. This
+holds when records are added with true `recorded_at` and `known_at` values. The caller
+must protect those values; URG does not verify them.
+
+## 6. Limits
 
 - An assessment grants no authority and starts no work.
 - The JSON Schemas check shape. Date validity, order of bounds and time order are
   checked by the reference implementation.
-- Comparing a hypothesis with late evidence is task URG-02. Capabilities and
-  contradiction profiles are task URG-03.
+- Capabilities and contradiction profiles are task URG-03.

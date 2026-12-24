@@ -1,5 +1,5 @@
 {
-  "schema": "wellmanifest.urg/gap/v1alpha1",
+  "schema": "wellmanifest.urg/gap/v1alpha2",
   "id": "urn:uritime:gap:demo-diameter",
   "revision": 1,
   "previous": null,
@@ -26,6 +26,7 @@
     }
   },
   "recognized_at": "urt:v1:instant:2026-12-24T09:00:00Z",
+  "recorded_at": "urt:v1:instant:2026-12-24T09:00:00Z",
   "hypothesis": {
     "value": {
       "type": "decimal",

@@ -18,12 +18,13 @@
     "region",
     "conditions",
     "recognized_at",
+    "recorded_at",
     "hypothesis",
     "expected_evidence"
   ],
   "properties": {
     "schema": {
-      "const": "wellmanifest.urg/gap/v1alpha1"
+      "const": "wellmanifest.urg/gap/v1alpha2"
     },
     "id": {
       "type": "string",
@@ -98,6 +99,9 @@
       }
     },
     "recognized_at": {
+      "$ref": "#/$defs/instant"
+    },
+    "recorded_at": {
       "$ref": "#/$defs/instant"
     },
     "hypothesis": {
