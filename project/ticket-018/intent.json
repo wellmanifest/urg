@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-018",
+  "summary": "Add read-only Planfile 43-gap prioritization evaluator for Atlas r6.57",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-018/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/planfile_gap_priority.py",
+    "tests/test_planfile_gap_priority.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "3acdd021d6d50ae1e683a9315aa4fe299567a463",
+    "targetBranch": "main",
+    "outcome": "Add pure stdlib read-only Planfile 43-gap prioritization evaluator (standard/planfile_gap_priority.py) and unit tests (tests/test_planfile_gap_priority.py) implementing Atlas r6.57 item 2 with stale-list/blanket-import/leakage fail-closed checks and HOLD invariants.",
+    "nonGoals": [
+      "Modifying existing standard/* modules, operations/dockuri.json, or foreign worktrees ticket-007/ticket-017.",
+      "Performing blanket imports, mutating Planfile state, or promoting criterion acceptance."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add standalone pure stdlib standard/planfile_gap_priority.py and tests/test_planfile_gap_priority.py under application-owned paths.",
+      "components": [
+        {
+          "name": "planfile-gap-priority",
+          "paths": [
+            "standard/planfile_gap_priority.py",
+            "tests/test_planfile_gap_priority.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add prioritize_planfile_text_gaps(...) in standard/planfile_gap_priority.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_planfile_gap_priority.py' -v"
+        ],
+        "evidence": "All Planfile 43-gap prioritizer unit tests pass with 0 failures and 0 skips."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/planfile_gap_priority.py tests/test_planfile_gap_priority.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero ruff errors, full unit test suite passes, 0 wellman errors, and GOV-PASS."
+      }
+    ]
+  }
+}
