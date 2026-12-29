@@ -239,6 +239,74 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "audit_criterion_evidence_files",
+      "name": "audit_criterion_evidence_files",
+      "uri": "proc://wellmanifest-urg/audit-criterion-evidence-files/v1",
+      "desc": "Audit workspace evidence files referenced by versioned criteria read-only and fail-closed without leaking host paths, secrets, or granting authority.",
+      "effects": ["read"],
+      "runtimeRef": "standard/criterion_evidence.py:audit_criterion_evidence_files",
+      "tags": ["urg", "criterion-evidence", "file-audit", "atlas-r654-priority-a"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["priority_scope", "as_of", "criteria", "task_evidence_refs", "workspace_root"],
+        "properties": {
+          "priority_scope": {"type": "string", "minLength": 1},
+          "as_of": {"type": "string", "minLength": 1},
+          "criteria": {"type": "array", "items": {"type": "object"}},
+          "task_evidence_refs": {"type": "object"},
+          "workspace_root": {"type": "string", "minLength": 1},
+          "require_independent_verifier": {"type": "boolean"},
+          "max_criteria": {"type": "integer", "minimum": 1},
+          "max_file_bytes": {"type": "integer", "minimum": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "priority_scope",
+          "as_of",
+          "status",
+          "counts",
+          "task_counts",
+          "priority_cards_summary",
+          "task_audits",
+          "evaluations",
+          "missing_evidence_refs",
+          "conflicts",
+          "report_digest",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/criterion-evidence-file-audit/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "priority_scope": {"type": "string"},
+          "as_of": {"type": "string"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "counts": {"type": "object"},
+          "task_counts": {"type": "object"},
+          "priority_cards_summary": {"type": "object"},
+          "task_audits": {"type": "array", "items": {"type": "object"}},
+          "evaluations": {"type": "array", "items": {"type": "object"}},
+          "missing_evidence_refs": {"type": "array", "items": {"type": "object"}},
+          "conflicts": {"type": "array", "items": {"type": "object"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

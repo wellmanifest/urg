@@ -8,6 +8,7 @@ import inspect
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -58,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 6)
+        self.assertEqual(len(ops), 7)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -98,6 +99,21 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(ext_props["execution_allowed"]["const"], False)
         self.assertIs(ext_props["acceptance_granted"]["const"], False)
         self.assertEqual(ext_props["production_gate"]["const"], "HOLD")
+
+        aud = by_id["audit_criterion_evidence_files"]
+        self.assertEqual(aud["uri"], "proc://wellmanifest-urg/audit-criterion-evidence-files/v1")
+        self.assertEqual(aud["effects"], ["read"])
+        self.assertIn("atlas-r654-priority-a", aud["tags"])
+        aud_props = aud["outputSchema"]["properties"]
+        self.assertEqual(
+            aud_props["schema"]["const"],
+            "wellmanifest.urg/criterion-evidence-file-audit/v1alpha1",
+        )
+        self.assertIs(aud_props["authority"]["const"], False)
+        self.assertIs(aud_props["auto_import"]["const"], False)
+        self.assertIs(aud_props["execution_allowed"]["const"], False)
+        self.assertIs(aud_props["acceptance_granted"]["const"], False)
+        self.assertEqual(aud_props["production_gate"]["const"], "HOLD")
 
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -144,6 +160,38 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(res["authority"], False)
         self.assertIs(res["acceptance_granted"], False)
         self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_audit_criterion_evidence_files_synthetic_invocation(self) -> None:
+        module = _load_module_from_path("standard/criterion_evidence.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            res = module.audit_criterion_evidence_files(
+                priority_scope="atlas:r6.54:synthetic-file-audit",
+                as_of="2026-12-29T12:00:00Z",
+                criteria=[
+                    {
+                        "criterion_id": "owner/repo/t-01#c1",
+                        "task_ref": "owner/repo/t-01",
+                        "review_label": "P01",
+                        "version": 1,
+                        "description": "Synthetic criterion with missing file.",
+                    }
+                ],
+                task_evidence_refs={"owner/repo/t-01": "owner/repo/docs/evidence/absent.json"},
+                workspace_root=Path(tmp),
+            )
+            self.assertEqual(
+                res["schema"],
+                "wellmanifest.urg/criterion-evidence-file-audit/v1alpha1",
+            )
+            self.assertEqual(res["status"], "UNKNOWN")
+            self.assertEqual(
+                res["task_counts"]["by_file_status"],
+                {"ABSENT_FILE": 1},
+            )
+            self.assertNotIn(tmp, json.dumps(res))
+            self.assertIs(res["authority"], False)
+            self.assertIs(res["acceptance_granted"], False)
+            self.assertEqual(res["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
