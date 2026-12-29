@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 17)
+        self.assertEqual(len(ops), 18)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -736,6 +736,51 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_criterion_evidence_file_audit_markdown({"schema": "invalid"})
+
+    def test_render_criterion_evidence_gaps_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_criterion_evidence_gaps_markdown"
+        )
+        module = _load_module_from_path("standard/criterion_evidence.py")
+        report = module.extract_criterion_evidence_gaps(
+            priority_scope="atlas:r666:smoke",
+            as_of="2026-12-29T18:30:00Z",
+            criteria=[
+                {
+                    "criterion_id": "owner/repo/t-01#c1",
+                    "task_ref": "owner/repo/t-01",
+                    "review_label": "P01",
+                    "version": 1,
+                    "description": "Synthetic criterion.",
+                }
+            ],
+            evidence_records=[],
+        )
+        res = module.render_criterion_evidence_gaps_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/criterion-evidence-gaps-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "UNKNOWN")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# Criterion Evidence Gaps", res["markdown"])
+        self.assertIn("## Evaluations", res["markdown"])
+        self.assertIn("## Missing Evidence Refs", res["markdown"])
+        self.assertIn("## Conflicts", res["markdown"])
+        self.assertEqual(res, module.render_criterion_evidence_gaps_markdown(report))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_criterion_evidence_gaps_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
