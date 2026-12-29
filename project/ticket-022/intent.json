@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-022",
+  "summary": "Add independent external source-index tamper verifier and window demotion checker for Atlas r6.60",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-022/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/external_source_index_verifier.py",
+    "tests/test_external_source_index_verifier.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c7f86635dca99ceb89b168ea5d8dbbe31183ef5c",
+    "targetBranch": "main",
+    "outcome": "Add pure stdlib independent external source-index tamper verifier and window demotion checker (standard/external_source_index_verifier.py) with unit tests (tests/test_external_source_index_verifier.py) covering all 12 damaged-variant classes for Atlas r6.60 item 2 without granting acceptance or task promotion authority.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, existing standard/* modules, schemas/*, or foreign worktree ticket-007.",
+      "Accepting self-authenticating metadata, promoting task status, or granting acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add standalone pure stdlib standard/external_source_index_verifier.py and tests/test_external_source_index_verifier.py under application-owned paths.",
+      "components": [
+        {
+          "name": "external-source-index-verifier",
+          "paths": [
+            "standard/external_source_index_verifier.py",
+            "tests/test_external_source_index_verifier.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose verify_against_external_source_index in standard/external_source_index_verifier.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/external_source_index_verifier.py tests/test_external_source_index_verifier.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_external_source_index_verifier.py' -v"
+        ],
+        "evidence": "All 12 damaged-variant rejections, clean baseline, and demotion tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q"
+        ],
+        "evidence": "All existing tests and manifest tests pass."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
