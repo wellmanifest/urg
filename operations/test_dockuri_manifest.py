@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 18)
+        self.assertEqual(len(ops), 19)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -781,6 +781,67 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_criterion_evidence_gaps_markdown({"schema": "invalid"})
+
+    def test_render_lifecycle_summary_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_lifecycle_summary_markdown"
+        )
+        lifecycle_mod = _load_module_from_path("standard/lifecycle.py")
+        urg_mod = _load_module_from_path("standard/reference.py")
+        md_mod = _load_module_from_path("standard/lifecycle_markdown.py")
+        gap = json.loads((ROOT / "examples" / "gap.json").read_text(encoding="utf-8"))
+        obs = json.loads((ROOT / "examples" / "evidence.json").read_text(encoding="utf-8"))
+        sensor = obs["source"]
+        t = "urt:v1:instant:2026-12-24T{}Z"
+        a_res = urg_mod.assess(gap, [obs], as_of=t.format("11:30:00"), accepted_sources=[sensor])
+        events = [
+            {
+                "id": "urn:example:tx:1",
+                "gap": gap["id"],
+                "event": "opened",
+                "recorded_at": t.format("09:05:00"),
+                "as_of": t.format("09:05:00"),
+                "source_revision": "git:1",
+                "actor": "urn:example:actor:writer",
+                "verifier": "urn:example:actor:reviewer",
+                "assessment_digest": None,
+            },
+            {
+                "id": "urn:example:tx:2",
+                "gap": gap["id"],
+                "event": "resolved",
+                "recorded_at": t.format("11:35:00"),
+                "as_of": t.format("11:30:00"),
+                "source_revision": "git:2",
+                "actor": "urn:example:actor:writer",
+                "verifier": "urn:example:actor:reviewer",
+                "assessment_digest": urg_mod.digest(a_res),
+            },
+        ]
+        summary = lifecycle_mod.verify_lifecycle_history(
+            [gap], [obs], events, accepted_sources=[sensor]
+        )
+        res = md_mod.render_lifecycle_summary_markdown(summary)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/lifecycle-summary-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["current_state"], "resolved")
+        self.assertIn("# URG Gap Lifecycle Summary", res["markdown"])
+        self.assertEqual(res, md_mod.render_lifecycle_summary_markdown(summary))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            md_mod.render_lifecycle_summary_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
