@@ -58,7 +58,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 4)
+        self.assertEqual(len(ops), 5)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -72,6 +72,18 @@ class UrgDockuriManifestTests(unittest.TestCase):
             self.assertEqual(op["inputSchema"]["type"], "object")
             self.assertIs(op["inputSchema"]["additionalProperties"], False)
             self.assertEqual(op["outputSchema"]["type"], "object")
+
+        by_id = {op["id"]: op for op in ops}
+        agg = by_id["read_evidence_gaps"]
+        self.assertEqual(agg["uri"], "proc://wellmanifest-urg/read-evidence-gaps/v1")
+        self.assertIn("gap-reg-evidence-gaps-005", agg["tags"])
+        props = agg["outputSchema"]["properties"]
+        self.assertEqual(props["schema"]["const"], "wellmanifest.urg/evidence-gaps-readback/v1alpha1")
+        self.assertIs(props["authority"]["const"], False)
+        self.assertIs(props["auto_import"]["const"], False)
+        self.assertIs(props["execution_allowed"]["const"], False)
+        self.assertIs(props["acceptance_granted"]["const"], False)
+        self.assertEqual(props["production_gate"]["const"], "HOLD")
 
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
