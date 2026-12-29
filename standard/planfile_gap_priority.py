@@ -18,6 +18,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 PLANFILE_GAP_PRIORITY_SCHEMA = "wellmanifest.urg/planfile-gap-priority/v1alpha1"
+PLANFILE_GAP_PRIORITY_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/planfile-gap-priority-markdown/v1alpha1"
+)
 _RFC3339_UTC_RE = re.compile(
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z$"
 )
@@ -53,8 +56,9 @@ def _is_nonempty_str(value: Any) -> bool:
 def _parse_utc(value: Any) -> datetime.datetime | None:
     if not isinstance(value, str) or not _RFC3339_UTC_RE.fullmatch(value):
         return None
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
     try:
-        return datetime.datetime.fromisoformat(value)
+        return datetime.datetime.fromisoformat(normalized)
     except ValueError:
         return None
 
@@ -240,6 +244,107 @@ def prioritize_planfile_text_gaps(
     return {
         **body,
         "report_digest": _canonical_sha256(body),
+        "authority": "advisory_only",
+        "grants_execution_authority": False,
+        "blanket_import_allowed": False,
+        "auto_import": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_planfile_gap_priority_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render a Planfile gap priority report as deterministic read-only Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != PLANFILE_GAP_PRIORITY_SCHEMA
+    ):
+        raise ValueError("invalid_planfile_gap_priority_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    lines = [
+        "# Planfile Gap Priority",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `list_revision`: `{_md_cell(report.get('list_revision'))}` | `live_verified_at`: `{_md_cell(report.get('live_verified_at'))}`",
+        (
+            f"- `counts`: total_gaps=`{_md_cell(report.get('total_gaps'))}`"
+            f" | missing_source_ref_gaps=`{_md_cell(report.get('missing_source_ref_gaps'))}`"
+            f" | missing_source_ref_ratio=`{_md_cell(report.get('missing_source_ref_ratio'))}`"
+            f" | deduplicated_count=`{_md_cell(report.get('deduplicated_count'))}`"
+            f" | unverified_live_state_count=`{_md_cell(report.get('unverified_live_state_count'))}`"
+            f" | local_test_only_count=`{_md_cell(report.get('local_test_only_count'))}`"
+            f" | canonical_unknown_criteria_count=`{_md_cell(report.get('canonical_unknown_criteria_count'))}`"
+            " | criteria_promoted=`0`"
+        ),
+        (
+            "- `authority`: `advisory_only`"
+            " | `grants_execution_authority`: `false`"
+            " | `blanket_import_allowed`: `false`"
+            " | `auto_import`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Priority Clusters",
+        "",
+    ]
+    clusters = report.get("priority_clusters")
+    if isinstance(clusters, list) and clusters:
+        lines.extend(
+            [
+                "| Task ID | Repos | Gaps | Missing Source Ref | Local Test Only |",
+                "|---|---|---|---|---|",
+            ]
+        )
+        for cluster in clusters:
+            if not isinstance(cluster, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(cluster.get('task_id'))}` | {_md_cell(cluster.get('repos') or [])}"
+                f" | `{_md_cell(cluster.get('gap_count'))}`"
+                f" | `{_md_cell(cluster.get('missing_source_ref_count'))}`"
+                f" | `{_md_cell(cluster.get('local_test_only_count'))}` |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    findings = report.get("findings")
+    if isinstance(findings, list) and findings:
+        for item in findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": PLANFILE_GAP_PRIORITY_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
+        "criteria_promoted": 0,
         "authority": "advisory_only",
         "grants_execution_authority": False,
         "blanket_import_allowed": False,

@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-032",
+  "summary": "Add deterministic read-only Markdown renderer for Planfile gap priority reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-032/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/planfile_gap_priority.py",
+    "tests/test_planfile_gap_priority.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "5f6b5123430d35549de9106a3caaca5d3e429341",
+    "targetBranch": "main",
+    "outcome": "Add render_planfile_gap_priority_markdown() (wellmanifest.urg/planfile-gap-priority-markdown/v1alpha1) and Python 3.10 trailing-Z normalization in standard/planfile_gap_priority.py with single-pass escaping, security scans, deterministic SHA-256 digest, and non-authority HOLD invariants, plus unit tests in tests/test_planfile_gap_priority.py.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket.",
+      "Granting execution, promotion, blanket-import, auto-import, or acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer reusing _scan_payload() and emitting a closed 13-key advisory-only dict.",
+      "components": [
+        {
+          "name": "planfile-gap-priority-markdown",
+          "paths": [
+            "standard/planfile_gap_priority.py",
+            "tests/test_planfile_gap_priority.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/planfile_gap_priority.py:render_planfile_gap_priority_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-032/README.md"
+      }
+    ]
+  }
+}
