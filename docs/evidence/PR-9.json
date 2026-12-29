@@ -1,0 +1,57 @@
+{
+  "schema": "wellmanifest.urg/criterion-evidence-record/v1alpha1",
+  "task_ref": "wellmanifest/urg/urg-lifecycle-01",
+  "repository": "wellmanifest/urg",
+  "pr_number": 9,
+  "pr_url": "https://github.com/wellmanifest/urg/pull/9",
+  "head_sha": "5b440ffe9f87a182a0cbfd9b666c5239ed1fa267",
+  "merge_commit": "7752cddb2152365ece7a27e44fe20ab68f1484d1",
+  "review_id": "PRR_kwDOWf7iic8AAAABhgSdig",
+  "fixture_files": {
+    "standard/lifecycle.py": "f4fec2591b6ea4ba6e3be9462b08cb2a44b65672c9a496064edbe7a37e5aa6df"
+  },
+  "evidence_records": [
+    {
+      "criterion_id": "wellmanifest/urg/urg-lifecycle-01#primary:25274ae0998faeb9",
+      "criterion_version": 1,
+      "criterion_sha256": "25274ae0998faeb946e8cb932e35208001b49587617a0bdc429f7fa47c48d1bf",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/urg/pull/9@7752cddb2152365ece7a27e44fe20ab68f1484d1",
+      "observed_at": "2026-12-29T10:26:04Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_lifecycle.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/urg/urg-lifecycle-01#r64-contract-receipt:486bfa84391b2998",
+      "criterion_version": 1,
+      "criterion_sha256": "486bfa84391b29985d955ae6ad18f1edfd73c9091792ace836b147b2a46c7a70",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/urg/pull/9@7752cddb2152365ece7a27e44fe20ab68f1484d1",
+      "observed_at": "2026-12-29T10:26:04Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_lifecycle.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/urg/urg-lifecycle-01#r64-next-gaps-heyasa2:533a13c391a573cc",
+      "criterion_version": 1,
+      "criterion_sha256": "533a13c391a573cc538ea4cfc38efbb7416b6479e4421f322f4fe943b2a26328",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/urg/pull/9@7752cddb2152365ece7a27e44fe20ab68f1484d1",
+      "observed_at": "2026-12-29T10:26:04Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_lifecycle.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    }
+  ]
+}
