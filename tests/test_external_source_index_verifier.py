@@ -14,7 +14,9 @@ if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
 from external_source_index_verifier import (
+    EXTERNAL_SOURCE_INDEX_MARKDOWN_SCHEMA,
     EXTERNAL_SOURCE_INDEX_SCHEMA,
+    render_external_source_index_verification_markdown,
     verify_against_external_source_index,
 )
 
@@ -271,6 +273,62 @@ class ExternalSourceIndexVerifierTests(unittest.TestCase):
             audit_reports=[r_ok], external_source_index=idx_ok
         )
         self.assertTrue(ok["valid"], ok["findings"])
+
+    def test_render_markdown_demotions_escaping_and_fail_closed(self) -> None:
+        r, idx = _clean_fixture()
+        report = verify_against_external_source_index(
+            audit_reports=[r],
+            external_source_index=idx,
+            baseline_evaluations=[
+                {"criterion_id": "c-1", "status": "EVIDENCE_BOUND"},
+            ],
+        )
+        custom = dict(report)
+        custom["demotions"] = [
+            {
+                "criterion_id": "c-1|a\nb",
+                "from_status": "EVIDENCE_BOUND",
+                "to_status": "UNKNOWN",
+                "reasons": ["file|missing", "pin\ndrift"],
+            }
+        ]
+        m1 = render_external_source_index_verification_markdown(custom)
+        m2 = render_external_source_index_verification_markdown(custom)
+        self.assertEqual(m1["schema"], EXTERNAL_SOURCE_INDEX_MARKDOWN_SCHEMA)
+        self.assertTrue(m1["valid"])
+        self.assertEqual(m1["markdown_digest"], m2["markdown_digest"])
+        self.assertEqual(m1["markdown"], m2["markdown"])
+        self.assertIn("# External Source-Index Verification", m1["markdown"])
+        self.assertIn("## Verified Evaluations", m1["markdown"])
+        self.assertIn("## Demotions", m1["markdown"])
+        self.assertIn("## Findings", m1["markdown"])
+        self.assertIn(r"c-1\|a b", m1["markdown"])
+        self.assertIn(r"file\|missing, pin drift", m1["markdown"])
+        self.assertNotIn(r"\\|", m1["markdown"])
+        self.assertEqual(m1["authority"], "advisory_only")
+        self.assertIs(m1["grants_execution_authority"], False)
+        self.assertIs(m1["self_authenticating_accepted"], False)
+        self.assertIs(m1["task_level_promotion_allowed"], False)
+        self.assertIs(m1["auto_import"], False)
+        self.assertIs(m1["acceptance_granted"], False)
+        self.assertEqual(m1["production_gate"], "HOLD")
+
+        for bad_schema in ({}, {"schema": "wrong"}):
+            with self.assertRaises(ValueError):
+                render_external_source_index_verification_markdown(bad_schema)
+
+        secret_val = "s" + "k-" + ("E" * 24)
+        host_val = "/h" + "ome/eve/file"
+        pan_val = "4111" + (" 1111" * 3)
+        for bad_val, expected in (
+            (secret_val, "secret_pattern_detected"),
+            (host_val, "host_path_leak"),
+            (pan_val, "payment_card_pan_forbidden"),
+        ):
+            with self.assertRaisesRegex(ValueError, expected):
+                render_external_source_index_verification_markdown(
+                    dict(report, findings=[bad_val])
+                )
 
 
 if __name__ == "__main__":

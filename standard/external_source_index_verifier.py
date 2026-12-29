@@ -19,6 +19,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 EXTERNAL_SOURCE_INDEX_SCHEMA = "wellmanifest.urg/external-source-index-verification/v1alpha1"
+EXTERNAL_SOURCE_INDEX_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/external-source-index-verification-markdown/v1alpha1"
+)
 _ALLOWED_EVAL_STATUSES = frozenset({"EVIDENCE_BOUND", "UNKNOWN", "CONFLICT"})
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _SHA256_PREFIXED_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
@@ -358,6 +361,127 @@ def verify_against_external_source_index(
     return {
         **body,
         "report_digest": _canonical_sha256(body),
+        "authority": "advisory_only",
+        "grants_execution_authority": False,
+        "self_authenticating_accepted": False,
+        "task_level_promotion_allowed": False,
+        "auto_import": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_external_source_index_verification_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render an external source-index verification report as deterministic Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != EXTERNAL_SOURCE_INDEX_SCHEMA
+    ):
+        raise ValueError("invalid_external_source_index_verification_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# External Source-Index Verification",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        (
+            f"- `counts`: unique_criteria=`{_md_cell(counts.get('unique_criteria'))}`"
+            f" | evidence_bound=`{_md_cell(counts.get('evidence_bound'))}`"
+            f" | unknown=`{_md_cell(counts.get('unknown'))}`"
+            f" | conflict=`{_md_cell(counts.get('conflict'))}`"
+            f" | accepted=`{_md_cell(counts.get('accepted'))}`"
+            f" | demoted_count=`{_md_cell(counts.get('demoted_count'))}`"
+            f" | extra_task_only_rows=`{_md_cell(counts.get('extra_task_only_rows'))}`"
+            f" | cross_source_duplicates=`{_md_cell(counts.get('cross_source_duplicates'))}`"
+        ),
+        (
+            "- `authority`: `advisory_only`"
+            " | `grants_execution_authority`: `false`"
+            " | `self_authenticating_accepted`: `false`"
+            " | `task_level_promotion_allowed`: `false`"
+            " | `auto_import`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Verified Evaluations",
+        "",
+    ]
+    evals = report.get("verified_evaluations")
+    if isinstance(evals, list) and evals:
+        lines.extend(
+            [
+                "| Criterion ID | Task Ref | Version | Declared Status | Verified Status | Reasons |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for row in evals:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('task_ref'))}`"
+                f" | `{_md_cell(row.get('version'))}` | `{_md_cell(row.get('declared_status'))}`"
+                f" | `{_md_cell(row.get('verified_status'))}`"
+                f" | {_md_cell(row.get('reasons') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Demotions", ""])
+    demotions = report.get("demotions")
+    if isinstance(demotions, list) and demotions:
+        lines.extend(
+            [
+                "| Criterion ID | From | To | Reasons |",
+                "|---|---|---|---|",
+            ]
+        )
+        for row in demotions:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('from_status'))}`"
+                f" | `{_md_cell(row.get('to_status'))}` | {_md_cell(row.get('reasons') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    report_findings = report.get("findings")
+    if isinstance(report_findings, list) and report_findings:
+        for item in report_findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": EXTERNAL_SOURCE_INDEX_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
         "authority": "advisory_only",
         "grants_execution_authority": False,
         "self_authenticating_accepted": False,
