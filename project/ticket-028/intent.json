@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-028",
+  "summary": "Add deterministic read-only Markdown renderer for external source-index verification reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-028/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/external_source_index_verifier.py",
+    "tests/test_external_source_index_verifier.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "215231c300924d8e71080783d57461be7f2cb719",
+    "targetBranch": "main",
+    "outcome": "Add render_external_source_index_verification_markdown() in standard/external_source_index_verifier.py (wellmanifest.urg/external-source-index-verification-markdown/v1alpha1) with single-pass escaping, demotions table, security scans, and HOLD invariants, plus unit tests.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket.",
+      "Granting execution, acceptance, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer reusing _scan_payload() and emitting a closed 13-key advisory-only dict.",
+      "components": [
+        {
+          "name": "external-source-index-verification-markdown",
+          "paths": [
+            "standard/external_source_index_verifier.py",
+            "tests/test_external_source_index_verifier.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/external_source_index_verifier.py:render_external_source_index_verification_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-028/README.md"
+      }
+    ]
+  }
+}
