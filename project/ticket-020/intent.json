@@ -1,0 +1,93 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-020",
+  "summary": "Add read-only evaluations and task_audits exact join qualifier for Atlas r6.58",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-020/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/evidence_join_qualifier.py",
+    "tests/test_evidence_join_qualifier.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "80887d5f84a82bc6d84e1dbdf440b6b85d2bf095",
+    "targetBranch": "main",
+    "outcome": "Add pure stdlib read-only exact join qualifier (standard/evidence_join_qualifier.py) and unit tests (tests/test_evidence_join_qualifier.py) binding evaluations[] criterion ID/version/status to task_audits[] file status/digest/count for Atlas r6.58 item 2 without task-level promotion or acceptance authority.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, existing standard/* modules, schemas/*, or foreign worktree ticket-007.",
+      "Promoting task-level status, granting acceptance, or duplicating CoTutorial #380 status-mapping."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add standalone pure stdlib standard/evidence_join_qualifier.py and tests/test_evidence_join_qualifier.py under application-owned paths.",
+      "components": [
+        {
+          "name": "evidence-join-qualifier",
+          "paths": [
+            "standard/evidence_join_qualifier.py",
+            "tests/test_evidence_join_qualifier.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose qualify_evaluations_task_audit_join in standard/evidence_join_qualifier.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/evidence_join_qualifier.py tests/test_evidence_join_qualifier.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_evidence_join_qualifier.py' -v"
+        ],
+        "evidence": "All exact-join qualifier and integration unit tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q"
+        ],
+        "evidence": "All existing tests and manifest tests pass."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
