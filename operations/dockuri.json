@@ -115,6 +115,68 @@
           "schema": {"const": "wellmanifest.urg/lifecycle-summary/v1alpha1"}
         }
       }
+    },
+    {
+      "id": "read_evidence_gaps",
+      "name": "read_evidence_gaps",
+      "uri": "proc://wellmanifest-urg/read-evidence-gaps/v1",
+      "desc": "Aggregate Planfile journals, URG v1alpha2 gaps/evidence, Scope criterion readbacks, and URI Bus/URTLog receipts into one bounded read-only HOLD result.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/evidence_readback.py:aggregate_evidence_gaps",
+      "tags": ["urg", "evidence-gaps", "readback", "gap-reg-evidence-gaps-005"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "as_of"],
+        "properties": {
+          "scope": {"type": "string"},
+          "as_of": {"type": "string"},
+          "planfile_journals": {"type": "array", "items": {"type": "object"}},
+          "urg_gaps": {"type": "array", "items": {"type": "object"}},
+          "urg_evidence": {"type": "array", "items": {"type": "object"}},
+          "accepted_sources": {"type": "array", "items": {"type": "string"}},
+          "scope_readbacks": {"type": "array", "items": {"type": "object"}},
+          "bus_receipts": {"type": "array", "items": {"type": "object"}},
+          "max_items_per_source": {"type": "integer", "minimum": 1},
+          "require_complete": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "status",
+          "valid",
+          "scope",
+          "as_of",
+          "coverage",
+          "urg_assessments",
+          "findings",
+          "readback_digest",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/evidence-gaps-readback/v1alpha1"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "valid": {"type": "boolean"},
+          "scope": {"type": "string"},
+          "as_of": {"type": "string"},
+          "coverage": {"type": "object"},
+          "urg_assessments": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "readback_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
