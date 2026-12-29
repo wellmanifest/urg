@@ -662,6 +662,55 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_evidence_join_qualification_markdown",
+      "name": "render_evidence_join_qualification_markdown",
+      "uri": "proc://wellmanifest-urg/render-evidence-join-qualification-markdown/v1",
+      "desc": "Render an evidence-join qualification report as deterministic read-only Markdown after secret and schema validation without promoting or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/evidence_join_qualifier.py:render_evidence_join_qualification_markdown",
+      "tags": ["urg", "evidence-join", "markdown", "atlas-r664"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "report_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "grants_execution_authority",
+          "task_level_promotion_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/evidence-join-qualification-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["QUALIFIED", "HOLD"]},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "task_level_promotion_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

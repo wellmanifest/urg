@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 13)
+        self.assertEqual(len(ops), 14)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -546,6 +546,64 @@ class UrgDockuriManifestTests(unittest.TestCase):
             module.render_external_source_index_verification_markdown(
                 {"schema": "invalid"}
             )
+
+    def test_render_evidence_join_qualification_markdown_synthetic_invocation(
+        self,
+    ) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_evidence_join_qualification_markdown"
+        )
+        module = _load_module_from_path("standard/evidence_join_qualifier.py")
+        sha = "a" * 64
+        report = module.qualify_evaluations_task_audit_join(
+            audit_report={
+                "priority_scope": "atlas:smoke",
+                "task_audits": [
+                    {
+                        "task_ref": "o/r/t-01",
+                        "evidence_ref": "o/r/docs/e1.json",
+                        "file_status": "VALID_JSON_BOUND",
+                        "file_sha256": sha,
+                        "criteria_count": 1,
+                    }
+                ],
+                "evaluations": [
+                    {
+                        "criterion_id": "o/r/t-01#c1",
+                        "task_ref": "o/r/t-01",
+                        "review_label": "P01",
+                        "version": 1,
+                        "status": "EVIDENCE_BOUND",
+                    }
+                ],
+            },
+            expected_scope="atlas:smoke",
+            expected_unique_criteria=1,
+        )
+        res = module.render_evidence_join_qualification_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/evidence-join-qualification-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "QUALIFIED")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# Evidence Join Qualification", res["markdown"])
+        self.assertIn("## Joined Criteria", res["markdown"])
+        self.assertEqual(res, module.render_evidence_join_qualification_markdown(report))
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["task_level_promotion_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_evidence_join_qualification_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
