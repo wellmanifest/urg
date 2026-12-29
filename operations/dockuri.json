@@ -23,11 +23,42 @@
       },
       "outputSchema": {
         "type": "object",
-        "additionalProperties": true,
-        "required": ["schema", "id"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "id",
+          "revision",
+          "previous",
+          "scope",
+          "target",
+          "property",
+          "unit",
+          "frame",
+          "phenomenon",
+          "region",
+          "conditions",
+          "recognized_at",
+          "recorded_at",
+          "hypothesis",
+          "expected_evidence"
+        ],
         "properties": {
           "schema": {"const": "wellmanifest.urg/gap/v1alpha2"},
-          "id": {"type": "string"}
+          "id": {"type": "string", "minLength": 1},
+          "revision": {"type": "integer", "minimum": 1},
+          "previous": {"type": ["string", "null"]},
+          "scope": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1},
+          "property": {"type": "string", "minLength": 1},
+          "unit": {"type": "string", "minLength": 1},
+          "frame": {"type": "string", "minLength": 1},
+          "phenomenon": {"type": "string", "minLength": 1},
+          "region": {"type": "object"},
+          "conditions": {"type": "object"},
+          "recognized_at": {"type": "string", "minLength": 1},
+          "recorded_at": {"type": "string", "minLength": 1},
+          "hypothesis": {"type": ["object", "null"]},
+          "expected_evidence": {"type": "string"}
         }
       }
     },
@@ -52,10 +83,31 @@
       },
       "outputSchema": {
         "type": "object",
-        "additionalProperties": true,
-        "required": ["schema"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "gap",
+          "gap_digest",
+          "as_of",
+          "state",
+          "value",
+          "evidence",
+          "denied",
+          "ignored"
+        ],
         "properties": {
-          "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"}
+          "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"},
+          "gap": {"type": "string", "minLength": 1},
+          "gap_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "as_of": {"type": "string", "minLength": 1},
+          "state": {
+            "type": "string",
+            "enum": ["unknown", "access_denied", "partial", "resolved", "contradicted"]
+          },
+          "value": {"type": ["object", "null"]},
+          "evidence": {"type": "array", "items": {"type": "string"}},
+          "denied": {"type": "array", "items": {"type": "string"}},
+          "ignored": {"type": "array", "items": {"type": "object"}}
         }
       }
     },
@@ -80,10 +132,51 @@
       },
       "outputSchema": {
         "type": "object",
-        "additionalProperties": true,
-        "required": ["schema"],
+        "additionalProperties": false,
+        "required": ["revision", "assessment", "reviews"],
         "properties": {
-          "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"}
+          "revision": {"type": "integer", "minimum": 1},
+          "assessment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schema",
+              "gap",
+              "gap_digest",
+              "as_of",
+              "state",
+              "value",
+              "evidence",
+              "denied",
+              "ignored"
+            ],
+            "properties": {
+              "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"},
+              "gap": {"type": "string", "minLength": 1},
+              "gap_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+              "as_of": {"type": "string", "minLength": 1},
+              "state": {
+                "type": "string",
+                "enum": ["unknown", "access_denied", "partial", "resolved", "contradicted"]
+              },
+              "value": {"type": ["object", "null"]},
+              "evidence": {"type": "array", "items": {"type": "string"}},
+              "denied": {"type": "array", "items": {"type": "string"}},
+              "ignored": {"type": "array", "items": {"type": "object"}}
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["changed_address", "review"],
+              "properties": {
+                "changed_address": {"type": "array", "items": {"type": "string"}},
+                "review": {"type": "object"}
+              }
+            }
+          }
         }
       }
     },
@@ -109,10 +202,28 @@
       },
       "outputSchema": {
         "type": "object",
-        "additionalProperties": true,
-        "required": ["schema"],
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "gap",
+          "current_state",
+          "transitions_verified",
+          "deduped_count",
+          "latest_assessment_digest",
+          "latest_source_revision",
+          "events",
+          "grants_authority"
+        ],
         "properties": {
-          "schema": {"const": "wellmanifest.urg/lifecycle-summary/v1alpha1"}
+          "schema": {"const": "wellmanifest.urg/lifecycle-summary/v1alpha1"},
+          "gap": {"type": "string", "minLength": 1},
+          "current_state": {"type": "string", "enum": ["opened", "resolved", "reopened"]},
+          "transitions_verified": {"type": "integer", "minimum": 1},
+          "deduped_count": {"type": "integer", "minimum": 0},
+          "latest_assessment_digest": {"type": ["string", "null"]},
+          "latest_source_revision": {"type": ["string", "null"]},
+          "events": {"type": "array", "items": {"type": "object"}},
+          "grants_authority": {"const": false}
         }
       }
     },
