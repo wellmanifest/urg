@@ -11,10 +11,12 @@ import unittest
 from pathlib import Path
 
 from standard.criterion_evidence import (
+    CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA,
     CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA,
     CRITERION_EVIDENCE_SCHEMA,
     audit_criterion_evidence_files,
     extract_criterion_evidence_gaps,
+    render_criterion_evidence_file_audit_markdown,
 )
 
 AS_OF = "2026-12-29T12:25:00Z"
@@ -358,6 +360,50 @@ class CriterionEvidenceGapTests(unittest.TestCase):
             by_task = {ta["task_ref"]: ta for ta in res["task_audits"]}
             self.assertEqual(by_task["t-inc"]["file_status"], "UNVERSIONED_OR_INCOMPLETE_EVIDENCE")
             self.assertEqual(by_task["t-inc"]["file_sha256"], expected_sha)
+
+    def test_render_criterion_evidence_file_audit_markdown_deterministic_and_fail_closed(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = audit_criterion_evidence_files(
+                priority_scope="atlas-r665-md",
+                as_of=AS_OF,
+                criteria=[_criterion("c-1", task_ref="t-1")],
+                task_evidence_refs={"t-1": "owner/repo/absent.json"},
+                workspace_root=Path(tmp),
+            )
+        rendered = render_criterion_evidence_file_audit_markdown(res)
+        self.assertEqual(rendered, render_criterion_evidence_file_audit_markdown(res))
+        self.assertEqual(rendered["schema"], CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA)
+        self.assertTrue(rendered["valid"])
+        self.assertEqual(rendered["status"], "UNKNOWN")
+        self.assertEqual(rendered["report_digest"], res["report_digest"])
+        self.assertTrue(str(rendered["markdown_digest"]).startswith("sha256:"))
+        self.assertIs(rendered["authority"], False)
+        self.assertIs(rendered["auto_import"], False)
+        self.assertIs(rendered["execution_allowed"], False)
+        self.assertIs(rendered["acceptance_granted"], False)
+        self.assertEqual(rendered["production_gate"], "HOLD")
+        md = rendered["markdown"]
+        self.assertIn("# Criterion Evidence File Audit", md)
+        self.assertIn("## Task Audits", md)
+        self.assertIn("## Missing Evidence Refs", md)
+        self.assertIn("## Conflicts", md)
+
+        escaped = render_criterion_evidence_file_audit_markdown(
+            {**res, "priority_scope": "scope|pipe\nbreak"}
+        )
+        self.assertIn(r"scope\|pipe break", escaped["markdown"])
+
+        for bad in (
+            None,
+            {"schema": "wrong/v1"},
+            {**res, "production_gate": "GO"},
+            {**res, "priority_scope": "s" + "k-" + ("A" * 24)},
+            {**res, "priority_scope": "/h" + "ome/alice/urg"},
+        ):
+            with self.assertRaises(ValueError):
+                render_criterion_evidence_file_audit_markdown(bad)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
