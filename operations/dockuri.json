@@ -1,0 +1,120 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-urg",
+  "repository": "https://github.com/wellmanifest/urg",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "validate_gap",
+      "name": "validate_gap",
+      "uri": "proc://wellmanifest-urg/validate-gap/v1",
+      "desc": "Validate a single URG gap record against wellmanifest.urg/gap/v1alpha2 without mutating state or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:validate_gap",
+      "tags": ["urg", "gap", "validate", "gap-reg-validate-return-008"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap"],
+        "properties": {
+          "gap": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["schema", "id"],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/gap/v1alpha2"},
+          "id": {"type": "string"}
+        }
+      }
+    },
+    {
+      "id": "assess_gap",
+      "name": "assess_gap",
+      "uri": "proc://wellmanifest-urg/assess-gap/v1",
+      "desc": "Assess a single URG gap record against bounded evidence and accepted sources without mutating state.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/reference.py:assess",
+      "tags": ["urg", "assessment", "gap-reg-evidence-gaps-005"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap", "evidence", "as_of", "accepted_sources"],
+        "properties": {
+          "gap": {"type": "object"},
+          "evidence": {"type": "array", "items": {"type": "object"}},
+          "as_of": {"type": "string"},
+          "accepted_sources": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["schema"],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"}
+        }
+      }
+    },
+    {
+      "id": "replay_gap_history",
+      "name": "replay_gap_history",
+      "uri": "proc://wellmanifest-urg/replay-gap-history/v1",
+      "desc": "Replay a gap revision history and bounded evidence read-only to derive the current URG assessment.",
+      "effects": ["read"],
+      "runtimeRef": "standard/reference.py:replay",
+      "tags": ["urg", "replay", "evidence", "gap-reg-evidence-gaps-005"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["history", "evidence", "as_of", "accepted_sources"],
+        "properties": {
+          "history": {"type": "array", "items": {"type": "object"}},
+          "evidence": {"type": "array", "items": {"type": "object"}},
+          "as_of": {"type": "string"},
+          "accepted_sources": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["schema"],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/assessment/v1alpha1"}
+        }
+      }
+    },
+    {
+      "id": "verify_lifecycle_history",
+      "name": "verify_lifecycle_history",
+      "uri": "proc://wellmanifest-urg/verify-lifecycle-history/v1",
+      "desc": "Verify append-only DOCS-014 and URI Bus lifecycle transitions bound to URG gap history and assessments.",
+      "effects": ["read"],
+      "runtimeRef": "standard/lifecycle.py:verify_lifecycle_history",
+      "tags": ["urg", "lifecycle", "docs-014", "uribus"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap_history", "evidence", "transitions", "accepted_sources"],
+        "properties": {
+          "gap_history": {"type": "array", "items": {"type": "object"}},
+          "evidence": {"type": "array", "items": {"type": "object"}},
+          "transitions": {"type": "array", "items": {"type": "object"}},
+          "accepted_sources": {"type": "array", "items": {"type": "string"}},
+          "value_only_criterion": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["schema"],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/lifecycle-summary/v1alpha1"}
+        }
+      }
+    }
+  ]
+}
