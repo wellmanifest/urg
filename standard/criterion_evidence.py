@@ -18,6 +18,9 @@ from typing import Any
 
 CRITERION_EVIDENCE_SCHEMA = "wellmanifest.urg/criterion-evidence-gaps/v1alpha1"
 CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA = "wellmanifest.urg/criterion-evidence-file-audit/v1alpha1"
+CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/criterion-evidence-file-audit-markdown/v1alpha1"
+)
 VALID_CRITERION_STATUSES = frozenset({"EVIDENCE_BOUND", "UNKNOWN", "CONFLICT"})
 MAX_EVIDENCE_FILE_BYTES = 1 * 1024 * 1024
 _FAIL_FILE_STATUSES = frozenset({
@@ -614,6 +617,148 @@ def audit_criterion_evidence_files(
         "valid": overall == "PASS",
         **body,
         "report_digest": "sha256:" + _canonical_sha256(body),
+        "authority": False,
+        "auto_import": False,
+        "execution_allowed": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_criterion_evidence_file_audit_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render a criterion evidence file-audit report as deterministic read-only Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA
+    ):
+        raise ValueError("invalid_criterion_evidence_file_audit_schema")
+    if (
+        report.get("authority") is not False
+        or report.get("auto_import") is not False
+        or report.get("execution_allowed") is not False
+        or report.get("acceptance_granted") is not False
+        or report.get("production_gate") != "HOLD"
+    ):
+        raise ValueError("hold_invariants_violated")
+    _assert_hygiene(report, "render_input")
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    task_counts = (
+        report.get("task_counts") if isinstance(report.get("task_counts"), Mapping) else {}
+    )
+    by_status = (
+        task_counts.get("by_file_status")
+        if isinstance(task_counts.get("by_file_status"), Mapping)
+        else {}
+    )
+    status_summary = ", ".join(
+        f"{_md_cell(k)}={_md_cell(by_status[k])}" for k in sorted(by_status)
+    ) or "-"
+
+    lines = [
+        "# Criterion Evidence File Audit",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `priority_scope`: `{_md_cell(report.get('priority_scope'))}` | `as_of`: `{_md_cell(report.get('as_of'))}`",
+        (
+            f"- `counts`: total=`{_md_cell(counts.get('total'))}`"
+            f" | evidence_bound=`{_md_cell(counts.get('evidence_bound'))}`"
+            f" | unknown=`{_md_cell(counts.get('unknown'))}`"
+            f" | conflict=`{_md_cell(counts.get('conflict'))}`"
+        ),
+        f"- `task_counts`: total_tasks=`{_md_cell(task_counts.get('total_tasks'))}` | by_file_status: {status_summary}",
+        (
+            "- `authority`: `false`"
+            " | `auto_import`: `false`"
+            " | `execution_allowed`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Task Audits",
+        "",
+    ]
+    task_audits = report.get("task_audits")
+    if isinstance(task_audits, (list, tuple)) and task_audits:
+        lines.extend(
+            [
+                "| Task Ref | File Status | Evidence Ref | Criteria | File SHA256 |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for ta in task_audits:
+            if not isinstance(ta, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(ta.get('task_ref'))}`"
+                f" | `{_md_cell(ta.get('file_status'))}`"
+                f" | `{_md_cell(ta.get('evidence_ref'))}`"
+                f" | `{_md_cell(ta.get('criteria_count'))}`"
+                f" | `{_md_cell(ta.get('file_sha256'))}` |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Missing Evidence Refs", ""])
+    missing = report.get("missing_evidence_refs")
+    if isinstance(missing, (list, tuple)) and missing:
+        lines.extend(
+            [
+                "| Criterion ID | Task Ref | Ver | Status | Gap Codes |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for row in missing:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}`"
+                f" | `{_md_cell(row.get('task_ref'))}`"
+                f" | `{_md_cell(row.get('version'))}`"
+                f" | `{_md_cell(row.get('status'))}`"
+                f" | {_md_cell(row.get('gap_codes') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Conflicts", ""])
+    conflicts = report.get("conflicts")
+    if isinstance(conflicts, (list, tuple)) and conflicts:
+        for item in conflicts:
+            if not isinstance(item, Mapping):
+                continue
+            lines.append(
+                f"- `{_md_cell(item.get('criterion_id'))}`"
+                f" (v`{_md_cell(item.get('version'))}`,"
+                f" records=`{len(item.get('records') or [])}`)"
+            )
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
         "authority": False,
         "auto_import": False,
         "execution_allowed": False,
