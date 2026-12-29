@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 19)
+        self.assertEqual(len(ops), 20)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -842,6 +842,46 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             md_mod.render_lifecycle_summary_markdown({"schema": "invalid"})
+
+    def test_render_gap_assessment_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_gap_assessment_markdown"
+        )
+        urg_mod = _load_module_from_path("standard/reference.py")
+        md_mod = _load_module_from_path("standard/assessment_markdown.py")
+        gap = json.loads((ROOT / "examples" / "gap.json").read_text(encoding="utf-8"))
+        obs = json.loads((ROOT / "examples" / "evidence.json").read_text(encoding="utf-8"))
+        sensor = obs["source"]
+        a_res = urg_mod.assess(
+            gap,
+            [obs],
+            as_of="urt:v1:instant:2026-12-24T11:30:00Z",
+            accepted_sources=[sensor],
+        )
+        res = md_mod.render_gap_assessment_markdown(a_res)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/assessment-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["state"], "resolved")
+        self.assertIn("# URG Gap Assessment", res["markdown"])
+        self.assertEqual(res, md_mod.render_gap_assessment_markdown(a_res))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            md_mod.render_gap_assessment_markdown({"schema": "invalid"})
+        bad_path = {**a_res, "gap": "/h" + "ome/alice/private"}
+        with self.assertRaisesRegex(ValueError, "host_path_leak"):
+            md_mod.render_gap_assessment_markdown(bad_path)
 
 
 if __name__ == "__main__":
