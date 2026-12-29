@@ -500,6 +500,64 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "resolve_text_gap_sources",
+      "name": "resolve_text_gap_sources",
+      "uri": "proc://wellmanifest-urg/resolve-text-gap-sources/v1",
+      "desc": "Classify unverified criterion text gaps by live source_ref state, verify candidate text SHA-256 digests, and preserve finished done cards read-only without promoting or reopening.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/text_gap_source_resolver.py:resolve_text_gap_sources",
+      "tags": ["urg", "text-gap-source-resolution", "criterion-evidence", "atlas-r661"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gaps"],
+        "properties": {
+          "gaps": {"type": "array", "items": {"type": "object"}},
+          "verify_text_digest": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "counts",
+          "cards_summary",
+          "entries",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "auto_reopen_done_cards",
+          "blanket_import_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate",
+          "promotes_criteria"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/text-gap-source-resolution/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["RESOLVED_ADVISORY", "HOLD"]},
+          "counts": {"type": "object"},
+          "cards_summary": {"type": "array", "items": {"type": "object"}},
+          "entries": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_reopen_done_cards": {"const": false},
+          "blanket_import_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"},
+          "promotes_criteria": {"const": 0}
+        }
+      }
     }
   ]
 }
