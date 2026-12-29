@@ -4,10 +4,16 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from standard.criterion_evidence import (
+    CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA,
     CRITERION_EVIDENCE_SCHEMA,
+    audit_criterion_evidence_files,
     extract_criterion_evidence_gaps,
 )
 
@@ -176,6 +182,182 @@ class CriterionEvidenceGapTests(unittest.TestCase):
                 criteria=[_criterion("c-path")],
                 evidence_records=[_evidence("c-path", source=fake_path)],
             )
+
+    def test_file_audit_missing_absent_non_json_and_bound(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "owner/repo/README.md"
+            readme.parent.mkdir(parents=True)
+            readme.write_text("# Demo\n", encoding="utf-8")
+
+            ev_path = root / "owner/repo/docs/evidence/ok.json"
+            ev_path.parent.mkdir(parents=True)
+            payload = {
+                "evidence_records": [
+                    {
+                        "criterion_id": "c-bound",
+                        "criterion_version": 1,
+                        "inventory": "inv:r618",
+                        "source": "repo://owner/repo/docs/evidence/ok.json",
+                        "observed_at": AS_OF,
+                        "actor": "agent:author",
+                        "verifier_actor": "agent:independent-verifier",
+                    }
+                ]
+            }
+            ev_path.write_text(json.dumps(payload), encoding="utf-8")
+
+            res = audit_criterion_evidence_files(
+                priority_scope="atlas-r654-file-audit",
+                as_of=AS_OF,
+                criteria=[
+                    _criterion("c-miss", task_ref="owner/repo/t-miss"),
+                    _criterion("c-abs", task_ref="owner/repo/t-abs"),
+                    _criterion("c-nonjson", task_ref="owner/repo/t-md"),
+                    _criterion("c-bound", task_ref="owner/repo/t-ok"),
+                ],
+                task_evidence_refs={
+                    "owner/repo/t-miss": None,
+                    "owner/repo/t-abs": "github.com/owner/repo/docs/evidence/missing.json",
+                    "owner/repo/t-md": "github.com/owner/repo/README.md",
+                    "owner/repo/t-ok": "github.com/owner/repo/docs/evidence/ok.json",
+                },
+                workspace_root=root,
+            )
+            self.assertEqual(res["schema"], CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA)
+            self.assertEqual(res["status"], "UNKNOWN")
+            self.assertIs(res["valid"], False)
+            self.assertEqual(
+                res["counts"],
+                {"total": 4, "evidence_bound": 1, "unknown": 3, "conflict": 0},
+            )
+            self.assertEqual(
+                res["task_counts"]["by_file_status"],
+                {
+                    "ABSENT_FILE": 1,
+                    "MISSING_REF": 1,
+                    "NON_JSON_EVIDENCE": 1,
+                    "VALID_JSON_BOUND": 1,
+                },
+            )
+            self.assertNotIn(str(root), json.dumps(res))
+            self.assertIs(res["authority"], False)
+            self.assertIs(res["auto_import"], False)
+            self.assertIs(res["execution_allowed"], False)
+            self.assertIs(res["acceptance_granted"], False)
+            self.assertEqual(res["production_gate"], "HOLD")
+
+            bound_only = audit_criterion_evidence_files(
+                priority_scope="atlas-r654-bound-only",
+                as_of=AS_OF,
+                criteria=[_criterion("c-bound", task_ref="owner/repo/t-ok")],
+                task_evidence_refs={"owner/repo/t-ok": "owner/repo/docs/evidence/ok.json"},
+                workspace_root=root,
+            )
+            self.assertEqual(bound_only["status"], "PASS")
+            self.assertIs(bound_only["valid"], True)
+            self.assertIs(bound_only["acceptance_granted"], False)
+            self.assertEqual(bound_only["production_gate"], "HOLD")
+
+    def test_file_audit_rejects_traversal_symlink_oversize_invalid_json_and_hygiene(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "owner/repo/real.json"
+            target.parent.mkdir(parents=True)
+            target.write_text("{}", encoding="utf-8")
+
+            sym = root / "owner/repo/sym.json"
+            sym.symlink_to(target)
+
+            big = root / "owner/repo/big.json"
+            big.write_text("{" + " " * 256 + "}", encoding="utf-8")
+
+            dup = root / "owner/repo/dup.json"
+            dup.write_text('{"a": 1, "a": 2}', encoding="utf-8")
+
+            bad_hyg = root / "owner/repo/leak.json"
+            fake_path = "/ho" + "me/exampleuser/secret.json"
+            bad_hyg.write_text(json.dumps({"source": fake_path}), encoding="utf-8")
+
+            res = audit_criterion_evidence_files(
+                priority_scope="atlas-r654-fail-closed",
+                as_of=AS_OF,
+                criteria=[
+                    _criterion("c-trav", task_ref="t-trav"),
+                    _criterion("c-abs", task_ref="t-abs"),
+                    _criterion("c-sym", task_ref="t-sym"),
+                    _criterion("c-big", task_ref="t-big"),
+                    _criterion("c-dup", task_ref="t-dup"),
+                    _criterion("c-leak", task_ref="t-leak"),
+                ],
+                task_evidence_refs={
+                    "t-trav": "../escape.json",
+                    "t-abs": "/etc/passwd",
+                    "t-sym": "owner/repo/sym.json",
+                    "t-big": "owner/repo/big.json",
+                    "t-dup": "owner/repo/dup.json",
+                    "t-leak": "owner/repo/leak.json",
+                },
+                workspace_root=root,
+                max_file_bytes=64,
+            )
+            self.assertEqual(res["status"], "FAIL")
+            by_task = {ta["task_ref"]: ta["file_status"] for ta in res["task_audits"]}
+            self.assertEqual(by_task["t-trav"], "PATH_TRAVERSAL_FORBIDDEN")
+            self.assertEqual(by_task["t-abs"], "PATH_TRAVERSAL_FORBIDDEN")
+            self.assertEqual(by_task["t-sym"], "SYMLINK_FORBIDDEN")
+            self.assertEqual(by_task["t-big"], "FILE_TOO_LARGE")
+            self.assertEqual(by_task["t-dup"], "INVALID_JSON")
+            self.assertEqual(by_task["t-leak"], "HYGIENE_VIOLATION")
+            self.assertNotIn(fake_path, json.dumps(res))
+
+    def test_file_audit_detects_digest_mismatch_and_incomplete_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p_mis = root / "owner/repo/mis.json"
+            p_mis.parent.mkdir(parents=True)
+            p_mis.write_text(
+                json.dumps({
+                    "evidence_records": [
+                        {
+                            "criterion_id": "c-mis",
+                            "criterion_version": 1,
+                            "evidence_sha256": "0" * 64,
+                            "inventory": "inv:r618",
+                            "source": "repo://owner/repo/mis.json",
+                            "observed_at": AS_OF,
+                            "actor": "agent:author",
+                            "verifier_actor": "agent:verifier",
+                        }
+                    ]
+                }),
+                encoding="utf-8",
+            )
+            p_inc = root / "owner/repo/inc.json"
+            inc_bytes = json.dumps({"criterion_id": "c-inc", "criterion_version": 1}).encode("utf-8")
+            p_inc.write_bytes(inc_bytes)
+            expected_sha = hashlib.sha256(inc_bytes).hexdigest()
+
+            res = audit_criterion_evidence_files(
+                priority_scope="atlas-r654-digest-inc",
+                as_of=AS_OF,
+                criteria=[
+                    _criterion("c-mis", task_ref="t-mis"),
+                    _criterion("c-inc", task_ref="t-inc"),
+                ],
+                task_evidence_refs={
+                    "t-mis": "owner/repo/mis.json",
+                    "t-inc": "owner/repo/inc.json",
+                },
+                workspace_root=root,
+            )
+            self.assertEqual(res["status"], "UNKNOWN")
+            by_id = {e["criterion_id"]: e for e in res["evaluations"]}
+            self.assertIn("GAP-CRIT-DIGEST-MISMATCH", by_id["c-mis"]["gap_codes"])
+            self.assertIn("GAP-CRIT-INCOMPLETE-PROVENANCE", by_id["c-inc"]["gap_codes"])
+            by_task = {ta["task_ref"]: ta for ta in res["task_audits"]}
+            self.assertEqual(by_task["t-inc"]["file_status"], "UNVERSIONED_OR_INCOMPLETE_EVIDENCE")
+            self.assertEqual(by_task["t-inc"]["file_sha256"], expected_sha)
 
 
 if __name__ == "__main__":
