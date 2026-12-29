@@ -1,0 +1,32 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-043",
+  "summary": "Add standalone Markdown renderer for URG gap assessments",
+  "workstream": "application",
+  "classification": {"kind": "FEATURE", "priority": "P1", "origin": "requested"},
+  "allowedPaths": [
+    "project/ticket-043/**", "TODO.md", "project/TICKETS.md",
+    "standard/assessment_markdown.py", "tests/test_assessment_markdown.py"
+  ],
+  "forbiddenPaths": ["project/ticket-*/user-*.md"],
+  "stacks": [], "dependsOn": [], "conflictsWith": [], "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "92bd2b947b8825db0cc18bcff8f4264db51f2a2e",
+    "targetBranch": "main",
+    "outcome": "Add standalone standard/assessment_markdown.py with render_gap_assessment_markdown() (leaving standard/reference.py untouched), plus deterministic and fail-closed tests in tests/test_assessment_markdown.py.",
+    "nonGoals": ["Modifying standard/reference.py, operations/dockuri.json, or foreign ticket-007."],
+    "complexity": "S", "estimatedMinutes": 15,
+    "budgets": {"maxImplementationFiles": 2, "maxAffectedComponents": 1, "maxPublicInterfaceChanges": 1, "maxRuntimeDependencies": 0},
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer matching URG envelope conventions.",
+      "components": [{"name": "urg-assessment-markdown", "paths": ["standard/assessment_markdown.py", "tests/test_assessment_markdown.py"]}],
+      "responsibilityChanges": false,
+      "interfaceChanges": ["Add render_gap_assessment_markdown() in standalone standard/assessment_markdown.py."],
+      "dataChanges": [], "ui": {"impact": "none", "states": [], "evidence": []},
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [{"criterion": "AC-01", "commands": ["PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q", "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q", "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"], "evidence": "project/ticket-043/README.md"}]
+  }
+}
