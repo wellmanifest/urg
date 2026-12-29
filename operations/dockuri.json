@@ -762,6 +762,53 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_evidence_gaps_markdown",
+      "name": "render_evidence_gaps_markdown",
+      "uri": "proc://wellmanifest-urg/render-evidence-gaps-markdown/v1",
+      "desc": "Render an evidence-gaps readback report as deterministic read-only Markdown after HOLD and hygiene validation without granting authority or acceptance.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/evidence_readback.py:render_evidence_gaps_markdown",
+      "tags": ["urg", "evidence-gaps", "markdown", "atlas-r665"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "readback_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/evidence-gaps-readback-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "readback_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

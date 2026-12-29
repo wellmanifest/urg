@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 15)
+        self.assertEqual(len(ops), 16)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -649,6 +649,48 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_planfile_gap_priority_markdown({"schema": "invalid"})
+
+    def test_render_evidence_gaps_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_evidence_gaps_markdown"
+        )
+        module = _load_module_from_path("standard/evidence_readback.py")
+        report = module.aggregate_evidence_gaps(
+            scope="scope://github.com/wellmanifest/urg",
+            as_of="2026-12-29T18:00:00Z",
+            planfile_journals=[
+                {
+                    "ticket_id": "ticket-001",
+                    "sha256": "a" * 64,
+                    "status": "DONE",
+                    "observed_at": "2026-12-29T18:00:00Z",
+                    "complete": True,
+                }
+            ],
+        )
+        res = module.render_evidence_gaps_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/evidence-gaps-readback-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "PASS")
+        self.assertEqual(res["readback_digest"], report["readback_digest"])
+        self.assertIn("# Evidence Gaps Readback", res["markdown"])
+        self.assertIn("## Coverage", res["markdown"])
+        self.assertEqual(res, module.render_evidence_gaps_markdown(report))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_evidence_gaps_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
