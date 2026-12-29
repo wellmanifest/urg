@@ -380,6 +380,65 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "qualify_evaluations_task_audit_join",
+      "name": "qualify_evaluations_task_audit_join",
+      "uri": "proc://wellmanifest-urg/qualify-evidence-join/v1",
+      "desc": "Qualify exact per-criterion joins between evaluations[] and task_audits[] read-only without task-level promotion, acceptance, or execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/evidence_join_qualifier.py:qualify_evaluations_task_audit_join",
+      "tags": ["urg", "evidence-join", "criterion-evidence", "atlas-r658"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["audit_report"],
+        "properties": {
+          "audit_report": {"type": "object"},
+          "expected_scope": {"type": ["string", "null"]},
+          "expected_criterion_versions": {"type": ["object", "null"]},
+          "expected_file_digests": {"type": ["object", "null"]},
+          "expected_unique_criteria": {"type": ["integer", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "source_scope",
+          "counts",
+          "joined_rows",
+          "extra_task_only_refs",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "task_level_promotion_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/evidence-join-qualification/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["QUALIFIED", "HOLD"]},
+          "source_scope": {"type": "string"},
+          "counts": {"type": "object"},
+          "joined_rows": {"type": "array", "items": {"type": "object"}},
+          "extra_task_only_refs": {"type": "array", "items": {"type": "string"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "task_level_promotion_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
