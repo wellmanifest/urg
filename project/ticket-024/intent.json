@@ -1,0 +1,87 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-024",
+  "summary": "Add read-only text-gap source_ref live-state resolver for Atlas r6.61",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-024/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/text_gap_source_resolver.py",
+    "tests/test_text_gap_source_resolver.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "ba50ff091262ab0751684e77efa30b05d3b2109a",
+    "targetBranch": "main",
+    "outcome": "Add read-only resolve_text_gap_sources in standard/text_gap_source_resolver.py and unit tests in tests/test_text_gap_source_resolver.py for Atlas r6.61.",
+    "nonGoals": [
+      "Modifying operations/* or foreign worktree ticket-007.",
+      "Granting execution, approval, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed resolver classifying text-gap source_ref states while preserving done cards and emitting 16 non-authority HOLD keys.",
+      "components": [
+        {
+          "name": "text-gap-source-resolver",
+          "paths": [
+            "standard/text_gap_source_resolver.py",
+            "tests/test_text_gap_source_resolver.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/text_gap_source_resolver.py:resolve_text_gap_sources."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_text_gap_source_resolver.py' -v"
+        ],
+        "evidence": "All 6 classifications, digest checks, done-card preservation, security scans, and determinism pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/text_gap_source_resolver.py tests/test_text_gap_source_resolver.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero ruff errors, all tests pass, wellman 0 errors, and GOV-PASS."
+      }
+    ]
+  }
+}
