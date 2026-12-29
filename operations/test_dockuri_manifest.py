@@ -58,7 +58,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 5)
+        self.assertEqual(len(ops), 6)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -85,6 +85,20 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(props["acceptance_granted"]["const"], False)
         self.assertEqual(props["production_gate"]["const"], "HOLD")
 
+        ext = by_id["extract_criterion_evidence_gaps"]
+        self.assertEqual(ext["uri"], "proc://wellmanifest-urg/extract-criterion-evidence-gaps/v1")
+        self.assertIn("atlas-r654-priority-a", ext["tags"])
+        ext_props = ext["outputSchema"]["properties"]
+        self.assertEqual(
+            ext_props["schema"]["const"],
+            "wellmanifest.urg/criterion-evidence-gaps/v1alpha1",
+        )
+        self.assertIs(ext_props["authority"]["const"], False)
+        self.assertIs(ext_props["auto_import"]["const"], False)
+        self.assertIs(ext_props["execution_allowed"]["const"], False)
+        self.assertIs(ext_props["acceptance_granted"]["const"], False)
+        self.assertEqual(ext_props["production_gate"]["const"], "HOLD")
+
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
         for op in manifest["operations"]:
@@ -104,6 +118,32 @@ class UrgDockuriManifestTests(unittest.TestCase):
                 declared_props.issubset(params),
                 f"{op['id']} declared params {sorted(declared_props - params)} absent from {sorted(params)}",
             )
+
+    def test_extract_criterion_evidence_gaps_synthetic_invocation(self) -> None:
+        module = _load_module_from_path("standard/criterion_evidence.py")
+        res = module.extract_criterion_evidence_gaps(
+            priority_scope="atlas:r6.54:synthetic",
+            as_of="2026-12-29T12:00:00Z",
+            criteria=[
+                {
+                    "criterion_id": "owner/repo/t-01#c1",
+                    "task_ref": "owner/repo/t-01",
+                    "review_label": "P01",
+                    "version": 1,
+                    "description": "Synthetic criterion with no bound evidence.",
+                }
+            ],
+            evidence_records=[],
+        )
+        self.assertEqual(res["schema"], "wellmanifest.urg/criterion-evidence-gaps/v1alpha1")
+        self.assertEqual(res["status"], "UNKNOWN")
+        self.assertEqual(
+            res["counts"],
+            {"total": 1, "evidence_bound": 0, "unknown": 1, "conflict": 0},
+        )
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
