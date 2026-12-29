@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 8)
+        self.assertEqual(len(ops), 9)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -131,6 +131,23 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(pri_props["auto_import"]["const"], False)
         self.assertIs(pri_props["acceptance_granted"]["const"], False)
         self.assertEqual(pri_props["production_gate"]["const"], "HOLD")
+
+        join_op = by_id["qualify_evaluations_task_audit_join"]
+        self.assertEqual(join_op["uri"], "proc://wellmanifest-urg/qualify-evidence-join/v1")
+        self.assertEqual(join_op["effects"], ["pure"])
+        self.assertIn("evidence-join", join_op["tags"])
+        self.assertIn("atlas-r658", join_op["tags"])
+        join_props = join_op["outputSchema"]["properties"]
+        self.assertEqual(
+            join_props["schema"]["const"],
+            "wellmanifest.urg/evidence-join-qualification/v1alpha1",
+        )
+        self.assertEqual(join_props["authority"]["const"], "advisory_only")
+        self.assertIs(join_props["grants_execution_authority"]["const"], False)
+        self.assertIs(join_props["task_level_promotion_allowed"]["const"], False)
+        self.assertIs(join_props["auto_import"]["const"], False)
+        self.assertIs(join_props["acceptance_granted"]["const"], False)
+        self.assertEqual(join_props["production_gate"]["const"], "HOLD")
 
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -238,6 +255,51 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertEqual(res["authority"], "advisory_only")
         self.assertIs(res["grants_execution_authority"], False)
         self.assertIs(res["blanket_import_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_qualify_evaluations_task_audit_join_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o for o in manifest["operations"] if o["id"] == "qualify_evaluations_task_audit_join"
+        )
+        module = _load_module_from_path("standard/evidence_join_qualifier.py")
+        res = module.qualify_evaluations_task_audit_join(
+            audit_report={
+                "priority_scope": "atlas:r6.58:synthetic",
+                "task_audits": [
+                    {
+                        "task_ref": "owner/repo/t-01",
+                        "evidence_ref": "owner/repo/docs/evidence/t-01.json",
+                        "file_status": "VALID_JSON_BOUND",
+                        "file_sha256": "a" * 64,
+                        "criteria_count": 1,
+                    }
+                ],
+                "evaluations": [
+                    {
+                        "criterion_id": "owner/repo/t-01#c1",
+                        "task_ref": "owner/repo/t-01",
+                        "review_label": "P01",
+                        "version": 1,
+                        "status": "EVIDENCE_BOUND",
+                        "gap_codes": [],
+                    }
+                ],
+            }
+        )
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/evidence-join-qualification/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "QUALIFIED")
+        self.assertEqual(res["counts"]["accepted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["task_level_promotion_allowed"], False)
         self.assertIs(res["auto_import"], False)
         self.assertIs(res["acceptance_granted"], False)
         self.assertEqual(res["production_gate"], "HOLD")
