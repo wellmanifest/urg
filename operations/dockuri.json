@@ -439,6 +439,67 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "verify_against_external_source_index",
+      "name": "verify_against_external_source_index",
+      "uri": "proc://wellmanifest-urg/verify-external-source-index/v1",
+      "desc": "Verify URG audit reports against an independent external source index read-only, rejecting tampered hashes/versions/refs/duplicates without task-level promotion or acceptance authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/external_source_index_verifier.py:verify_against_external_source_index",
+      "tags": ["urg", "external-source-index", "criterion-evidence", "atlas-r660"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["audit_reports", "external_source_index"],
+        "properties": {
+          "audit_reports": {"type": "array", "items": {"type": "object"}},
+          "external_source_index": {"type": "object"},
+          "baseline_evaluations": {
+            "type": ["array", "null"],
+            "items": {"type": "object"}
+          },
+          "expected_unique_criteria": {"type": ["integer", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "counts",
+          "verified_evaluations",
+          "demotions",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "self_authenticating_accepted",
+          "task_level_promotion_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/external-source-index-verification/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["VERIFIED", "HOLD"]},
+          "counts": {"type": "object"},
+          "verified_evaluations": {"type": "array", "items": {"type": "object"}},
+          "demotions": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "self_authenticating_accepted": {"const": false},
+          "task_level_promotion_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
