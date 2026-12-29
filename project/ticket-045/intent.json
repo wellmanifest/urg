@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-045",
+  "summary": "gap-definition-markdown",
+  "workstream": "application",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-045/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/gap_markdown.py",
+    "tests/test_gap_markdown.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "4a4114e56216f9c1c1f0d9134884df5cc33fb283",
+    "targetBranch": "main",
+    "outcome": "Add standalone standard/gap_markdown.py with hygiene-first and validate_gap checks leaving standard/reference.py and PR-9.json-pinned standard/lifecycle.py untouched, plus unit tests.",
+    "nonGoals": [
+      "No edits to standard/reference.py, PR-9.json-pinned standard/lifecycle.py, or operations/dockuri.json",
+      "No execution, import, or acceptance authority granted"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer under application workstream matching standard/assessment_markdown.py conventions.",
+      "components": [
+        {
+          "name": "urg-gap-definition-markdown",
+          "paths": [
+            "standard/gap_markdown.py",
+            "tests/test_gap_markdown.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_gap_definition_markdown() in standalone standard/gap_markdown.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-045/README.md"
+      }
+    ]
+  }
+}
