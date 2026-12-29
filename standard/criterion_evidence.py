@@ -21,6 +21,9 @@ CRITERION_EVIDENCE_FILE_AUDIT_SCHEMA = "wellmanifest.urg/criterion-evidence-file
 CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA = (
     "wellmanifest.urg/criterion-evidence-file-audit-markdown/v1alpha1"
 )
+CRITERION_EVIDENCE_GAPS_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/criterion-evidence-gaps-markdown/v1alpha1"
+)
 VALID_CRITERION_STATUSES = frozenset({"EVIDENCE_BOUND", "UNKNOWN", "CONFLICT"})
 MAX_EVIDENCE_FILE_BYTES = 1 * 1024 * 1024
 _FAIL_FILE_STATUSES = frozenset({
@@ -754,6 +757,121 @@ def render_criterion_evidence_file_audit_markdown(
     markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
     return {
         "schema": CRITERION_EVIDENCE_FILE_AUDIT_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
+        "authority": False,
+        "auto_import": False,
+        "execution_allowed": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
+
+
+def render_criterion_evidence_gaps_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render a criterion evidence-gaps report as deterministic read-only Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != CRITERION_EVIDENCE_SCHEMA:
+        raise ValueError("invalid_criterion_evidence_gaps_schema")
+    if (
+        report.get("authority") is not False
+        or report.get("auto_import") is not False
+        or report.get("execution_allowed") is not False
+        or report.get("acceptance_granted") is not False
+        or report.get("production_gate") != "HOLD"
+    ):
+        raise ValueError("hold_invariants_violated")
+    _assert_hygiene(report, "render_input")
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Criterion Evidence Gaps",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `priority_scope`: `{_md_cell(report.get('priority_scope'))}` | `as_of`: `{_md_cell(report.get('as_of'))}`",
+        (
+            f"- `counts`: total=`{_md_cell(counts.get('total'))}`"
+            f" | evidence_bound=`{_md_cell(counts.get('evidence_bound'))}`"
+            f" | unknown=`{_md_cell(counts.get('unknown'))}`"
+            f" | conflict=`{_md_cell(counts.get('conflict'))}`"
+        ),
+        (
+            "- `authority`: `false`"
+            " | `auto_import`: `false`"
+            " | `execution_allowed`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Evaluations",
+        "",
+    ]
+    evals = report.get("evaluations")
+    if isinstance(evals, (list, tuple)) and evals:
+        lines.extend(
+            [
+                "| Criterion ID | Task Ref | Label | Ver | Status | Gap Codes |",
+                "| --- | --- | --- | --- | --- | --- |",
+            ]
+        )
+        for row in evals:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}`"
+                f" | `{_md_cell(row.get('task_ref'))}`"
+                f" | `{_md_cell(row.get('review_label'))}`"
+                f" | `{_md_cell(row.get('version'))}`"
+                f" | `{_md_cell(row.get('status'))}`"
+                f" | {_md_cell(row.get('gap_codes') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Missing Evidence Refs", ""])
+    missing = report.get("missing_evidence_refs")
+    if isinstance(missing, (list, tuple)) and missing:
+        lines.extend(
+            [
+                "| Criterion ID | Task Ref | Ver | Status | Gap Codes |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for row in missing:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}`"
+                f" | `{_md_cell(row.get('task_ref'))}`"
+                f" | `{_md_cell(row.get('version'))}`"
+                f" | `{_md_cell(row.get('status'))}`"
+                f" | {_md_cell(row.get('gap_codes') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Conflicts", ""])
+    conflicts = report.get("conflicts")
+    if isinstance(conflicts, (list, tuple)) and conflicts:
+        for item in conflicts:
+            if not isinstance(item, Mapping):
+                continue
+            lines.append(
+                f"- `{_md_cell(item.get('criterion_id'))}`"
+                f" (v`{_md_cell(item.get('version'))}`,"
+                f" records=`{len(item.get('records') or [])}`)"
+            )
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": CRITERION_EVIDENCE_GAPS_MARKDOWN_SCHEMA,
         "valid": True,
         "status": _md_cell(report.get("status")),
         "report_digest": _md_cell(report.get("report_digest")),

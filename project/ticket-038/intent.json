@@ -1,0 +1,77 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-038",
+  "summary": "Add deterministic read-only Markdown renderer for criterion evidence gaps reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-038/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/criterion_evidence.py",
+    "tests/test_criterion_evidence.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "d282f3b07e7d9e3dc22e089144b4b9605d0eb73e",
+    "targetBranch": "main",
+    "outcome": "Add render_criterion_evidence_gaps_markdown() (wellmanifest.urg/criterion-evidence-gaps-markdown/v1alpha1) in standard/criterion_evidence.py reusing _md_cell() and _assert_hygiene() with closed 11-key HOLD envelope, plus unit tests.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer matching render_criterion_evidence_file_audit_markdown.",
+      "components": [
+        {
+          "name": "criterion-evidence-gaps-markdown",
+          "paths": [
+            "standard/criterion_evidence.py",
+            "tests/test_criterion_evidence.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/criterion_evidence.py:render_criterion_evidence_gaps_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-038/README.md"
+      }
+    ]
+  }
+}
