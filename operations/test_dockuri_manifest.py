@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 14)
+        self.assertEqual(len(ops), 15)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -604,6 +604,51 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_evidence_join_qualification_markdown({"schema": "invalid"})
+
+    def test_render_planfile_gap_priority_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_planfile_gap_priority_markdown"
+        )
+        module = _load_module_from_path("standard/planfile_gap_priority.py")
+        report = module.prioritize_planfile_text_gaps(
+            list_revision="r664-smoke",
+            live_verified_at="2026-12-29T17:00:00Z",
+            gaps=[
+                {
+                    "task_id": "re-01",
+                    "repo": "semcod/planfile",
+                    "criterion_id": "re-01#ac-01",
+                    "live_state_verified": True,
+                    "source_ref": None,
+                }
+            ],
+            superseded_lists=["r655-45"],
+        )
+        res = module.render_planfile_gap_priority_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/planfile-gap-priority-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "READY_FOR_PROPOSAL")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# Planfile Gap Priority", res["markdown"])
+        self.assertIn("## Priority Clusters", res["markdown"])
+        self.assertEqual(res, module.render_planfile_gap_priority_markdown(report))
+        self.assertEqual(res["criteria_promoted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["blanket_import_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_planfile_gap_priority_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
