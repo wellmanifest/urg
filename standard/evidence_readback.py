@@ -24,6 +24,9 @@ except ImportError:  # pragma: no cover - direct standard sys.path import
     from reference import UrgError, assess, validate_gap
 
 EVIDENCE_READBACK_SCHEMA = "wellmanifest.urg/evidence-gaps-readback/v1alpha1"
+EVIDENCE_READBACK_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/evidence-gaps-readback-markdown/v1alpha1"
+)
 MAX_ITEMS_PER_SOURCE = 256
 
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -39,6 +42,7 @@ _SECRET_KEY_RE = re.compile(
     re.IGNORECASE,
 )
 # Built dynamically so this source file holds no literal secret prefixes.
+_HOST_PATH_RE = re.compile(r"(?:/h" + r"ome|/U" + r"sers)/[A-Za-z0-9._-]+/")
 _SECRET_VALUE_PATTERNS = tuple(
     re.compile(pattern)
     for pattern in (
@@ -112,6 +116,8 @@ def _scan_input(value: Any, findings: list[str]) -> None:
         for item in value:
             _scan_input(item, findings)
     elif isinstance(value, str):
+        if _HOST_PATH_RE.search(value):
+            _add_finding(findings, "host_path_leak")
         for pattern in _SECRET_VALUE_PATTERNS:
             if pattern.search(value):
                 _add_finding(findings, "secret_detected")
@@ -483,6 +489,115 @@ def aggregate_evidence_gaps(
         "urg_assessments": urg_assessments,
         "findings": tuple(findings),
         "readback_digest": _canonical_sha256(digest_payload),
+        "authority": False,
+        "auto_import": False,
+        "execution_allowed": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_evidence_gaps_markdown(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Render an evidence-gaps readback report as deterministic read-only Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != EVIDENCE_READBACK_SCHEMA:
+        raise ValueError("invalid_evidence_readback_schema")
+    if (
+        report.get("authority") is not False
+        or report.get("auto_import") is not False
+        or report.get("execution_allowed") is not False
+        or report.get("acceptance_granted") is not False
+        or report.get("production_gate") != "HOLD"
+    ):
+        raise ValueError("hold_invariants_violated")
+    scan_findings: list[str] = []
+    _scan_input(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    lines = [
+        "# Evidence Gaps Readback",
+        "",
+        f"- `readback_digest`: `{_md_cell(report.get('readback_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `scope`: `{_md_cell(report.get('scope'))}` | `as_of`: `{_md_cell(report.get('as_of'))}`",
+        (
+            "- `authority`: `false`"
+            " | `auto_import`: `false`"
+            " | `execution_allowed`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Coverage",
+        "",
+        "| Source | State | Present | Details |",
+        "| --- | --- | --- | --- |",
+    ]
+    cov = report.get("coverage") if isinstance(report.get("coverage"), Mapping) else {}
+    for source_name in ("planfile", "urg", "scope", "uribus"):
+        entry = cov.get(source_name)
+        if not isinstance(entry, Mapping):
+            lines.append(f"| `{source_name}` | `-` | `-` | `-` |")
+            continue
+        state = _md_cell(entry.get("state"))
+        present = _md_cell(entry.get("present"))
+        details = ", ".join(
+            f"{k}={_md_cell(entry.get(k))}"
+            for k in sorted(entry.keys())
+            if k not in {"state", "present"}
+        ) or "-"
+        lines.append(f"| `{source_name}` | `{state}` | `{present}` | {details} |")
+
+    lines.extend(["", "## URG Assessments", ""])
+    assessments = report.get("urg_assessments")
+    if isinstance(assessments, (list, tuple)) and assessments:
+        lines.extend(
+            [
+                "| Gap ID | Status | Evidence Count | Reason |",
+                "| --- | --- | --- | --- |",
+            ]
+        )
+        for row in assessments:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('gap_id') or row.get('id'))}`"
+                f" | `{_md_cell(row.get('status'))}`"
+                f" | `{_md_cell(row.get('evidence_count'))}`"
+                f" | {_md_cell(row.get('reason'))} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    findings = report.get("findings")
+    if isinstance(findings, (list, tuple)) and findings:
+        for item in findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": EVIDENCE_READBACK_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "readback_digest": _md_cell(report.get("readback_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
         "authority": False,
         "auto_import": False,
         "execution_allowed": False,
