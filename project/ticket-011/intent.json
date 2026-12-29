@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-011",
+  "summary": "Add bounded 4-source evidence and gaps readback aggregator",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-011/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/evidence_readback.py",
+    "tests/test_evidence_readback.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f7c7ada4ad7a9d729ff15a485210b46a3c8d7e0f",
+    "targetBranch": "main",
+    "outcome": "Close Atlas r6.49 GAP-REG-EVIDENCE-GAPS-005 logic with a bounded pure read-only aggregator across Planfile journals, URG v1alpha2 gaps/evidence, Scope criterion readbacks, and URI Bus/URTLog receipts emitting deterministic HOLD verdicts.",
+    "nonGoals": [
+      "Modifying schemas/*, standard/reference.py, standard/lifecycle.py, or foreign worktree ticket-007.",
+      "Updating operations/dockuri.json (follows in a separate integration-workstream ticket).",
+      "Granting execution, auto-import, acceptance, or production authority."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 35,
+    "budgets": {
+      "maxAffectedComponents": 1,
+      "maxImplementationFiles": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "components": [
+        {
+          "name": "evidence-readback-aggregator",
+          "paths": [
+            "standard/evidence_readback.py",
+            "tests/test_evidence_readback.py"
+          ]
+        }
+      ],
+      "dataChanges": [],
+      "interfaceChanges": [
+        "Add standard/evidence_readback.py exporting aggregate_evidence_gaps."
+      ],
+      "decision": "Reuse reference.validate_gap and reference.assess cleanly without touching closed schemas or existing modules; catalog registration follows in an integration-workstream ticket.",
+      "responsibilityChanges": false,
+      "rollback": "Revert the merge commit.",
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      }
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/evidence_readback.py tests/test_evidence_readback.py"
+        ],
+        "evidence": "Zero ruff errors."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q"
+        ],
+        "evidence": "All existing and new unit tests pass with zero skips."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS with 0 errors and 0 warnings."
+      }
+    ]
+  }
+}
