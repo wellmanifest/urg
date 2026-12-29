@@ -711,6 +711,57 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_planfile_gap_priority_markdown",
+      "name": "render_planfile_gap_priority_markdown",
+      "uri": "proc://wellmanifest-urg/render-planfile-gap-priority-markdown/v1",
+      "desc": "Render a Planfile gap priority report as deterministic read-only Markdown after secret and schema validation without promoting criteria or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/planfile_gap_priority.py:render_planfile_gap_priority_markdown",
+      "tags": ["urg", "planfile-gap-priority", "markdown", "atlas-r664"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "report_digest",
+          "markdown_digest",
+          "markdown",
+          "criteria_promoted",
+          "authority",
+          "grants_execution_authority",
+          "blanket_import_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/planfile-gap-priority-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["READY_FOR_PROPOSAL", "HOLD"]},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "criteria_promoted": {"const": 0},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "blanket_import_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
