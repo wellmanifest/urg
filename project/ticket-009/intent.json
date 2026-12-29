@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-009",
+  "summary": "Bind URG assessments to DOCS-014 and URI Bus lifecycle transitions",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-009/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/lifecycle.py",
+    "tests/test_lifecycle.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "0540346e1fa626513e93dbab206a3835d65c6aa2",
+    "targetBranch": "main",
+    "outcome": "Deterministic derivation and append-only replay verification linking URG assessments to DOCS-014 (opened/resolved/reopened) and URI Bus (plan.gap.*) lifecycle transitions with independent actor/verifier enforcement and strict assessment digest binding.",
+    "nonGoals": [
+      "Do not invent a new URG event grammar or lifecycle schema inside gap records.",
+      "Do not let an assessment or a sensor/evidence source close or reopen a gap.",
+      "Do not modify docs/SPEC.md, standard/reference.py, standard/profiles.py, or schemas."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add pure-stdlib standard/lifecycle.py composing standard/reference.py (replay, digest, validation helpers) with zero new runtime dependencies, verified by zero-skip tests in tests/test_lifecycle.py.",
+      "components": [
+        {
+          "name": "urg-lifecycle",
+          "paths": [
+            "standard/lifecycle.py",
+            "tests/test_lifecycle.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add standard/lifecycle.py (normalize_event, derive_lifecycle_evidence, verify_lifecycle_history)."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new lifecycle tests pass with zero skipped tests."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/lifecycle.py tests/test_lifecycle.py"
+        ],
+        "evidence": "Zero ruff errors on new files."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q standard tests",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Clean compileall and GOV-PASS."
+      }
+    ]
+  }
+}
