@@ -558,6 +558,59 @@
           "promotes_criteria": {"const": 0}
         }
       }
+    },
+    {
+      "id": "render_text_gap_source_resolution_markdown",
+      "name": "render_text_gap_source_resolution_markdown",
+      "uri": "proc://wellmanifest-urg/render-text-gap-source-resolution-markdown/v1",
+      "desc": "Render a text-gap source resolution report as deterministic read-only Markdown after secret and schema validation without reopening cards, importing, or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/text_gap_source_resolver.py:render_text_gap_source_resolution_markdown",
+      "tags": ["urg", "text-gap-source-resolution", "markdown", "atlas-r662"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "report_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "grants_execution_authority",
+          "auto_reopen_done_cards",
+          "blanket_import_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate",
+          "promotes_criteria"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/text-gap-source-resolution-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["RESOLVED_ADVISORY", "HOLD"]},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_reopen_done_cards": {"const": false},
+          "blanket_import_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"},
+          "promotes_criteria": {"const": 0}
+        }
+      }
     }
   ]
 }

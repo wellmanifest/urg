@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 11)
+        self.assertEqual(len(ops), 12)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -420,6 +420,60 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(res["acceptance_granted"], False)
         self.assertEqual(res["production_gate"], "HOLD")
         self.assertEqual(res["promotes_criteria"], 0)
+
+    def test_render_text_gap_source_resolution_markdown_synthetic_invocation(self) -> None:
+        import hashlib
+
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_text_gap_source_resolution_markdown"
+        )
+        module = _load_module_from_path("standard/text_gap_source_resolver.py")
+        text = "Exact synthetic criterion."
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        report = module.resolve_text_gap_sources(
+            gaps=[
+                {
+                    "repo": "example/pkg",
+                    "task_ref": "example/pkg/t-01",
+                    "card_id": "PLF-001",
+                    "card_status": "done",
+                    "criterion_id": f"example/pkg/t-01#c:{digest[:16]}",
+                    "version": 1,
+                    "candidate_text": text,
+                    "criterion_sha256": digest,
+                    "source_ref": "example/pkg/docs/evidence/PR-1.json",
+                    "source_file_exists": True,
+                    "source_file_contains_criterion": True,
+                }
+            ]
+        )
+        res = module.render_text_gap_source_resolution_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/text-gap-source-resolution-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "RESOLVED_ADVISORY")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# Text-Gap Source Resolution", res["markdown"])
+        self.assertIn("## Cards", res["markdown"])
+        self.assertIn("## Gap Entries", res["markdown"])
+        self.assertEqual(res, module.render_text_gap_source_resolution_markdown(report))
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["auto_reopen_done_cards"], False)
+        self.assertIs(res["blanket_import_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+        self.assertEqual(res["promotes_criteria"], 0)
+
+        with self.assertRaises(ValueError):
+            module.render_text_gap_source_resolution_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":
