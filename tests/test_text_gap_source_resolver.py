@@ -14,7 +14,9 @@ if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
 from text_gap_source_resolver import (
+    TEXT_GAP_SOURCE_RESOLUTION_MARKDOWN_SCHEMA,
     TEXT_GAP_SOURCE_RESOLVER_SCHEMA,
+    render_text_gap_source_resolution_markdown,
     resolve_text_gap_sources,
 )
 
@@ -128,6 +130,73 @@ class TextGapSourceResolverTests(unittest.TestCase):
         r1 = resolve_text_gap_sources([g])
         r2 = resolve_text_gap_sources([g])
         self.assertEqual(r1["report_digest"], r2["report_digest"])
+
+    def test_render_markdown_deterministic_and_non_authority(self) -> None:
+        report = resolve_text_gap_sources(
+            [
+                _gap(1, "Alpha.", card_status="open", source_ref=None),
+                _gap(
+                    2,
+                    "Beta.",
+                    source_ref=None,
+                    alternative_source_ref="example/pkg/docs/evidence/PR-2.json",
+                    alternative_source_verified=True,
+                ),
+            ]
+        )
+        r1 = render_text_gap_source_resolution_markdown(report)
+        r2 = render_text_gap_source_resolution_markdown(report)
+        self.assertEqual(r1["schema"], TEXT_GAP_SOURCE_RESOLUTION_MARKDOWN_SCHEMA)
+        self.assertTrue(r1["valid"])
+        self.assertEqual(r1["status"], "HOLD")
+        self.assertEqual(r1["report_digest"], report["report_digest"])
+        self.assertEqual(r1["markdown_digest"], r2["markdown_digest"])
+        self.assertEqual(r1["markdown"], r2["markdown"])
+        self.assertIn("# Text-Gap Source Resolution", r1["markdown"])
+        self.assertIn("## Cards", r1["markdown"])
+        self.assertIn("## Gap Entries", r1["markdown"])
+        self.assertIn("## Findings", r1["markdown"])
+        self.assertIn(report["report_digest"], r1["markdown"])
+        self.assertIn("`production_gate`: `HOLD`", r1["markdown"])
+        self.assertEqual(r1["authority"], "advisory_only")
+        self.assertIs(r1["grants_execution_authority"], False)
+        self.assertIs(r1["auto_reopen_done_cards"], False)
+        self.assertIs(r1["blanket_import_allowed"], False)
+        self.assertIs(r1["auto_import"], False)
+        self.assertIs(r1["acceptance_granted"], False)
+        self.assertEqual(r1["production_gate"], "HOLD")
+        self.assertEqual(r1["promotes_criteria"], 0)
+
+    def test_render_markdown_single_pass_escaping_and_fail_closed(self) -> None:
+        report = resolve_text_gap_sources([_gap(1, "Gamma.")])
+        custom = dict(report)
+        custom["entries"] = [
+            {
+                **report["entries"][0],
+                "source_ref": "docs/a|b\nc.json",
+                "findings": ["note|one", "note\ntwo"],
+            }
+        ]
+        rendered = render_text_gap_source_resolution_markdown(custom)["markdown"]
+        self.assertIn(r"docs/a\|b c.json", rendered)
+        self.assertIn(r"note\|one, note two", rendered)
+        self.assertNotIn(r"\\|", rendered)
+
+        for bad_schema in ({}, {"schema": "wrong"}):
+            with self.assertRaises(ValueError):
+                render_text_gap_source_resolution_markdown(bad_schema)
+
+        secret_val = "s" + "k-" + ("B" * 24)
+        host_val = "/h" + "ome/bob/file"
+        pan_val = "4111" + (" 1111" * 3)
+        for bad_val, expected in (
+            (secret_val, "secret_pattern_detected"),
+            (host_val, "host_path_leak"),
+            (pan_val, "payment_card_pan_forbidden"),
+        ):
+            bad_report = dict(report, findings=[bad_val])
+            with self.assertRaisesRegex(ValueError, expected):
+                render_text_gap_source_resolution_markdown(bad_report)
 
 
 if __name__ == "__main__":
