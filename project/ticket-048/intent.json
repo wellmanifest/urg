@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-048",
+  "summary": "dockuri-evidence-record-markdown",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-048/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "operations/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "b8f303745676b9d219e7c41663fa031af131e3b7",
+    "targetBranch": "main",
+    "outcome": "Register the 22nd pure read-only DockURI catalog operation render_evidence_record_markdown backed by standard/evidence_markdown.py with closed input/output schemas and synthetic invocation tests.",
+    "nonGoals": [
+      "No edits to standard/reference.py or PR-9.json-pinned standard/lifecycle.py",
+      "No execution, import, or acceptance authority granted"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Register closed-schema pure DockURI operation pointing to standalone standard/evidence_markdown.py.",
+      "components": [
+        {
+          "name": "urg-dockuri-evidence-markdown",
+          "paths": [
+            "operations/dockuri.json",
+            "operations/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_evidence_record_markdown to operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-048/README.md"
+      }
+    ]
+  }
+}

@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 21)
+        self.assertEqual(len(ops), 22)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -913,6 +913,40 @@ class UrgDockuriManifestTests(unittest.TestCase):
         bad_path = {**gap, "scope": "/h" + "ome/alice/private"}
         with self.assertRaisesRegex(ValueError, "host_path_leak"):
             md_mod.render_gap_definition_markdown(bad_path)
+
+    def test_render_evidence_record_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_evidence_record_markdown"
+        )
+        _load_module_from_path("standard/reference.py")
+        _load_module_from_path("standard/assessment_markdown.py")
+        md_mod = _load_module_from_path("standard/evidence_markdown.py")
+        ev = json.loads((ROOT / "examples" / "evidence.json").read_text(encoding="utf-8"))
+        res = md_mod.render_evidence_record_markdown(ev)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/evidence-record-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["evidence_id"], ev["id"])
+        self.assertEqual(res["outcome"], "observed")
+        self.assertIn("# URG Evidence Record", res["markdown"])
+        self.assertEqual(res, md_mod.render_evidence_record_markdown(ev))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            md_mod.render_evidence_record_markdown({"schema": "invalid"})
+        bad_path = {**ev, "frame": "/h" + "ome/alice/private"}
+        with self.assertRaisesRegex(ValueError, "host_path_leak"):
+            md_mod.render_evidence_record_markdown(bad_path)
 
 
 if __name__ == "__main__":
