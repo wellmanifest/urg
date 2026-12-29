@@ -13,8 +13,10 @@ if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
 from planfile_gap_priority import (
+    PLANFILE_GAP_PRIORITY_MARKDOWN_SCHEMA,
     PLANFILE_GAP_PRIORITY_SCHEMA,
     prioritize_planfile_text_gaps,
+    render_planfile_gap_priority_markdown,
 )
 
 AS_OF = "2026-12-29T14:00:00Z"
@@ -195,6 +197,78 @@ class PlanfileGapPriorityTests(unittest.TestCase):
             ["re-01", "hi-01", "re-03", "benchmark-binding-01"],
         )
         _assert_hold(self, result)
+
+    def test_render_markdown_deterministic_and_non_authoritative(self) -> None:
+        gaps = (
+            [_gap("re-01", i) for i in range(1, 13)]
+            + [_gap("re-03", i) for i in range(1, 9)]
+            + [_gap("hi-01", i) for i in range(1, 9)]
+            + [_gap("benchmark-binding-01", i, source_ref=f"urn:src:bm-{i}") for i in range(1, 5)]
+            + [_gap("other-sourced", i, source_ref=f"urn:src:ot-{i}") for i in range(1, 12)]
+        )
+        self.assertEqual(len(gaps), 43)
+        report = prioritize_planfile_text_gaps(
+            list_revision="r657-43",
+            live_verified_at=AS_OF,
+            gaps=gaps,
+            superseded_lists=["r655-45", "r656-44"],
+            canonical_unknown_criteria_count=564,
+        )
+        rendered = render_planfile_gap_priority_markdown(report)
+        replay = render_planfile_gap_priority_markdown(report)
+        self.assertEqual(rendered, replay)
+        self.assertEqual(rendered["schema"], PLANFILE_GAP_PRIORITY_MARKDOWN_SCHEMA)
+        self.assertTrue(rendered["valid"])
+        self.assertEqual(rendered["status"], "READY_FOR_PROPOSAL")
+        self.assertEqual(rendered["report_digest"], report["report_digest"])
+        self.assertTrue(str(rendered["markdown_digest"]).startswith("sha256:"))
+        self.assertEqual(rendered["criteria_promoted"], 0)
+        self.assertEqual(rendered["authority"], "advisory_only")
+        self.assertIs(rendered["grants_execution_authority"], False)
+        self.assertIs(rendered["blanket_import_allowed"], False)
+        self.assertIs(rendered["auto_import"], False)
+        self.assertIs(rendered["acceptance_granted"], False)
+        self.assertEqual(rendered["production_gate"], "HOLD")
+        md = rendered["markdown"]
+        self.assertIn("# Planfile Gap Priority", md)
+        self.assertIn("## Priority Clusters", md)
+        self.assertIn("## Findings", md)
+        self.assertIn("| `re-01` | semcod/planfile | `12` | `12` | `0` |", md)
+
+    def test_render_markdown_empty_hold_and_cell_escaping(self) -> None:
+        empty = prioritize_planfile_text_gaps(
+            list_revision="r657-empty",
+            live_verified_at=AS_OF,
+            gaps=[],
+        )
+        rendered_empty = render_planfile_gap_priority_markdown(empty)
+        self.assertIn("_none_", rendered_empty["markdown"])
+
+        hold_report = prioritize_planfile_text_gaps(
+            list_revision="r655-45",
+            live_verified_at=AS_OF,
+            gaps=[_gap("re-01|evil\nline", 1)],
+            superseded_lists=["r655-45"],
+        )
+        rendered_hold = render_planfile_gap_priority_markdown(hold_report)
+        self.assertEqual(rendered_hold["status"], "HOLD")
+        self.assertIn("stale_gap_list_rejected", rendered_hold["markdown"])
+        self.assertIn(r"re-01\|evil line", rendered_hold["markdown"])
+
+    def test_render_markdown_fails_closed_on_invalid_or_unsafe_payload(self) -> None:
+        valid_report = prioritize_planfile_text_gaps(
+            list_revision="r657-empty",
+            live_verified_at=AS_OF,
+            gaps=[],
+        )
+        for bad in (
+            None,
+            {"schema": "invalid"},
+            {**valid_report, "list_revision": "s" + "k-" + ("z" * 24)},
+            {**valid_report, "list_revision": "/" + "home" + "/alice/planfile.yaml"},
+        ):
+            with self.assertRaises(ValueError):
+                render_planfile_gap_priority_markdown(bad)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
