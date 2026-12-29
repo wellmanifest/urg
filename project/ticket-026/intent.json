@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-026",
+  "summary": "Add deterministic read-only Markdown renderer for text-gap source resolution reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-026/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/text_gap_source_resolver.py",
+    "tests/test_text_gap_source_resolver.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "791eccab499ecc7d0927480916fee67348407c11",
+    "targetBranch": "main",
+    "outcome": "Add render_text_gap_source_resolution_markdown() in standard/text_gap_source_resolver.py (wellmanifest.urg/text-gap-source-resolution-markdown/v1alpha1) with single-pass Markdown escaping, security scans, deterministic SHA-256 digest, and non-authority HOLD invariants, plus unit tests in tests/test_text_gap_source_resolver.py.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket.",
+      "Granting execution, approval, auto-reopen, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer reusing _scan_payload() and emitting a closed 14-key advisory-only dict.",
+      "components": [
+        {
+          "name": "text-gap-source-resolution-markdown",
+          "paths": [
+            "standard/text_gap_source_resolver.py",
+            "tests/test_text_gap_source_resolver.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/text_gap_source_resolver.py:render_text_gap_source_resolution_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-026/README.md"
+      }
+    ]
+  }
+}

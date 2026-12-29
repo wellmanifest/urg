@@ -20,6 +20,9 @@ from typing import Any
 TEXT_GAP_SOURCE_RESOLVER_SCHEMA = (
     "wellmanifest.urg/text-gap-source-resolution/v1alpha1"
 )
+TEXT_GAP_SOURCE_RESOLUTION_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/text-gap-source-resolution-markdown/v1alpha1"
+)
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _ALLOWED_CARD_STATUSES = frozenset(
@@ -334,3 +337,130 @@ def resolve_text_gap_sources(
         cards_summary=cards_summary,
         findings=findings,
     )
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_text_gap_source_resolution_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render a text-gap source resolution report as deterministic read-only Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != TEXT_GAP_SOURCE_RESOLVER_SCHEMA
+    ):
+        raise ValueError("invalid_text_gap_source_resolution_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Text-Gap Source Resolution",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        (
+            f"- `counts`: total_gaps=`{_md_cell(counts.get('total_gaps'))}`"
+            f" | no_source_ref=`{_md_cell(counts.get('no_source_ref'))}`"
+            f" | missing_source_file=`{_md_cell(counts.get('missing_source_file'))}`"
+            f" | file_lacks_criterion_id=`{_md_cell(counts.get('file_lacks_criterion_id'))}`"
+            f" | alternative_verified_source=`{_md_cell(counts.get('alternative_verified_source'))}`"
+            f" | verified_source_match=`{_md_cell(counts.get('verified_source_match'))}`"
+            f" | hold_invalid_entry=`{_md_cell(counts.get('hold_invalid_entry'))}`"
+            f" | done_cards_preserved=`{_md_cell(counts.get('done_cards_preserved'))}`"
+            f" | open_cards=`{_md_cell(counts.get('open_cards'))}`"
+            f" | promoted_criteria=`{_md_cell(counts.get('promoted_criteria'))}`"
+        ),
+        (
+            "- `authority`: `advisory_only`"
+            " | `grants_execution_authority`: `false`"
+            " | `auto_reopen_done_cards`: `false`"
+            " | `blanket_import_allowed`: `false`"
+            " | `auto_import`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+            " | `promotes_criteria`: `0`"
+        ),
+        "",
+        "## Cards",
+        "",
+    ]
+    cards = report.get("cards_summary")
+    if isinstance(cards, list) and cards:
+        lines.extend(
+            [
+                "| Repo | Card ID | Status | Do Not Reopen |",
+                "|---|---|---|---|",
+            ]
+        )
+        for card in cards:
+            if not isinstance(card, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(card.get('repo'))}` | `{_md_cell(card.get('card_id'))}`"
+                f" | `{_md_cell(card.get('card_status'))}` | `{_md_cell(card.get('do_not_reopen'))}` |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Gap Entries", ""])
+    entries = report.get("entries")
+    if isinstance(entries, list) and entries:
+        lines.extend(
+            [
+                "| Criterion ID | Repo | Card ID | Status | Classification | Source Ref | Alt Source Ref | Digest Verified | Promoted | Findings |",
+                "|---|---|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for row in entries:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('repo'))}`"
+                f" | `{_md_cell(row.get('card_id'))}` | `{_md_cell(row.get('card_status'))}`"
+                f" | `{_md_cell(row.get('classification'))}` | `{_md_cell(row.get('source_ref'))}`"
+                f" | `{_md_cell(row.get('alternative_source_ref'))}`"
+                f" | `{_md_cell(row.get('text_digest_verified'))}`"
+                f" | `{_md_cell(row.get('promoted'))}` | {_md_cell(row.get('findings') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    report_findings = report.get("findings")
+    if isinstance(report_findings, list) and report_findings:
+        for item in report_findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": TEXT_GAP_SOURCE_RESOLUTION_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
+        "authority": "advisory_only",
+        "grants_execution_authority": False,
+        "auto_reopen_done_cards": False,
+        "blanket_import_allowed": False,
+        "auto_import": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+        "promotes_criteria": 0,
+    }
