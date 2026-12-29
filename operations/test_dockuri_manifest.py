@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 20)
+        self.assertEqual(len(ops), 21)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -882,6 +882,37 @@ class UrgDockuriManifestTests(unittest.TestCase):
         bad_path = {**a_res, "gap": "/h" + "ome/alice/private"}
         with self.assertRaisesRegex(ValueError, "host_path_leak"):
             md_mod.render_gap_assessment_markdown(bad_path)
+
+    def test_render_gap_definition_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_gap_definition_markdown"
+        )
+        md_mod = _load_module_from_path("standard/gap_markdown.py")
+        gap = json.loads((ROOT / "examples" / "gap.json").read_text(encoding="utf-8"))
+        res = md_mod.render_gap_definition_markdown(gap)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/gap-definition-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["gap_id"], gap["id"])
+        self.assertIn("# URG Gap Definition", res["markdown"])
+        self.assertEqual(res, md_mod.render_gap_definition_markdown(gap))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            md_mod.render_gap_definition_markdown({"schema": "invalid"})
+        bad_path = {**gap, "scope": "/h" + "ome/alice/private"}
+        with self.assertRaisesRegex(ValueError, "host_path_leak"):
+            md_mod.render_gap_definition_markdown(bad_path)
 
 
 if __name__ == "__main__":
