@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-034",
+  "summary": "Add deterministic read-only Markdown renderer for evidence-gaps readback reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-034/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/evidence_readback.py",
+    "tests/test_evidence_readback.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "05b3d8eeb7387713bf83e296649b92e87f824e66",
+    "targetBranch": "main",
+    "outcome": "Add render_evidence_gaps_markdown() (wellmanifest.urg/evidence-gaps-readback-markdown/v1alpha1) in standard/evidence_readback.py with HOLD verification, _scan_input() hygiene check, single-pass cell escaping, and closed 11-key advisory-only dict, plus unit tests.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket.",
+      "Granting execution, auto-import, or acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer reusing _scan_input() and emitting a closed 11-key HOLD envelope.",
+      "components": [
+        {
+          "name": "evidence-gaps-markdown",
+          "paths": [
+            "standard/evidence_readback.py",
+            "tests/test_evidence_readback.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/evidence_readback.py:render_evidence_gaps_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-034/README.md"
+      }
+    ]
+  }
+}
