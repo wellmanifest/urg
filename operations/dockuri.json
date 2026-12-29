@@ -903,6 +903,53 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_lifecycle_summary_markdown",
+      "name": "render_lifecycle_summary_markdown",
+      "uri": "proc://wellmanifest-urg/render-lifecycle-summary-markdown/v1",
+      "desc": "Render a URG gap lifecycle summary as deterministic read-only Markdown from a standalone module after schema, HOLD, and hygiene validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/lifecycle_markdown.py:render_lifecycle_summary_markdown",
+      "tags": ["urg", "lifecycle", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary"],
+        "properties": {
+          "summary": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "current_state",
+          "summary_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/lifecycle-summary-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "current_state": {"type": "string", "enum": ["opened", "resolved", "reopened"]},
+          "summary_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
