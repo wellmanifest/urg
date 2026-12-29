@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import sys
 import unittest
@@ -477,6 +478,47 @@ class LifecycleTests(unittest.TestCase):
             lifecycle.normalize_event("plan.gap.reopened"), ("reopened", "plan.gap.reopened")
         )
         self._refused("URG-LIFECYCLE-001", lifecycle.normalize_event, "closed")
+
+    def test_pr_9_criterion_evidence_is_strict_pinned_and_hold(self) -> None:
+        evidence_path = ROOT / "docs" / "evidence" / "PR-9.json"
+        raw = evidence_path.read_text(encoding="utf-8")
+        self.assertNotIn("/home/", raw)
+        self.assertNotIn("/Users/", raw)
+
+        def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+            out: dict[str, object] = {}
+            for key, value in pairs:
+                if key in out:
+                    raise ValueError(f"duplicate JSON key: {key}")
+                out[key] = value
+            return out
+
+        doc = json.loads(raw, object_pairs_hook=unique_object)
+        self.assertEqual(doc["schema"], "wellmanifest.urg/criterion-evidence-record/v1alpha1")
+        self.assertEqual(doc["task_ref"], "wellmanifest/urg/urg-lifecycle-01")
+        self.assertEqual(doc["repository"], "wellmanifest/urg")
+        self.assertEqual(doc["pr_number"], 9)
+        self.assertEqual(doc["merge_commit"], "7752cddb2152365ece7a27e44fe20ab68f1484d1")
+        self.assertEqual(doc["review_id"], "PRR_kwDOWf7iic8AAAABhgSdig")
+
+        for rel_path, expected_sha in doc["fixture_files"].items():
+            actual_sha = hashlib.sha256((ROOT / rel_path).read_bytes()).hexdigest()
+            self.assertEqual(actual_sha, expected_sha, rel_path)
+
+        records = doc["evidence_records"]
+        self.assertEqual(len(records), 3)
+        expected_ids = {
+            "wellmanifest/urg/urg-lifecycle-01#primary:25274ae0998faeb9",
+            "wellmanifest/urg/urg-lifecycle-01#r64-contract-receipt:486bfa84391b2998",
+            "wellmanifest/urg/urg-lifecycle-01#r64-next-gaps-heyasa2:533a13c391a573cc",
+        }
+        self.assertEqual({rec["criterion_id"] for rec in records}, expected_ids)
+        for rec in records:
+            self.assertEqual(rec["criterion_version"], 1)
+            self.assertNotEqual(rec["actor"], rec["verifier_actor"])
+            self.assertIs(rec["authority"], False)
+            self.assertIs(rec["acceptance_granted"], False)
+            self.assertEqual(rec["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
