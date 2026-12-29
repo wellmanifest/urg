@@ -1,0 +1,78 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-030",
+  "summary": "Add deterministic read-only Markdown renderer for evidence-join qualification reports",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-030/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/evidence_join_qualifier.py",
+    "tests/test_evidence_join_qualifier.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "413a077962d5c0e8303f5e5e1282d12f31ee145e",
+    "targetBranch": "main",
+    "outcome": "Add render_evidence_join_qualification_markdown() in standard/evidence_join_qualifier.py (wellmanifest.urg/evidence-join-qualification-markdown/v1alpha1) with single-pass escaping, security scans, deterministic SHA-256 digest, and non-authority HOLD invariants, plus unit tests.",
+    "nonGoals": [
+      "Modifying operations/* in this application workstream ticket.",
+      "Granting execution, promotion, acceptance, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed pure Markdown renderer reusing _scan_payload() and emitting a closed 12-key advisory-only dict.",
+      "components": [
+        {
+          "name": "evidence-join-qualification-markdown",
+          "paths": [
+            "standard/evidence_join_qualifier.py",
+            "tests/test_evidence_join_qualifier.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/evidence_join_qualifier.py:render_evidence_join_qualification_markdown."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-030/README.md"
+      }
+    ]
+  }
+}
