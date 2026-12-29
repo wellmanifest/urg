@@ -17,8 +17,10 @@ if str(STANDARD_DIR) not in sys.path:
 
 from criterion_evidence import audit_criterion_evidence_files
 from evidence_join_qualifier import (
+    EVIDENCE_JOIN_MARKDOWN_SCHEMA,
     EVIDENCE_JOIN_QUALIFIER_SCHEMA,
     qualify_evaluations_task_audit_join,
+    render_evidence_join_qualification_markdown,
 )
 
 SHA_A = "a" * 64
@@ -258,6 +260,53 @@ class EvidenceJoinQualifierTests(unittest.TestCase):
         ok_report["note"] = "2026-1229-1506-57"
         ok_res = qualify_evaluations_task_audit_join(audit_report=ok_report)
         self.assertTrue(ok_res["valid"], ok_res["findings"])
+
+    def test_render_markdown_deterministic_escaping_and_fail_closed(self) -> None:
+        report = qualify_evaluations_task_audit_join(audit_report=_base_report())
+        custom = dict(report)
+        custom["joined_rows"] = [
+            {
+                **report["joined_rows"][0],
+                "criterion_id": "owner/repo|c\n1",
+                "gap_codes": ["gap|one", "gap\ntwo"],
+            }
+        ]
+        m1 = render_evidence_join_qualification_markdown(custom)
+        m2 = render_evidence_join_qualification_markdown(custom)
+        self.assertEqual(m1["schema"], EVIDENCE_JOIN_MARKDOWN_SCHEMA)
+        self.assertTrue(m1["valid"])
+        self.assertEqual(m1["markdown_digest"], m2["markdown_digest"])
+        self.assertEqual(m1["markdown"], m2["markdown"])
+        self.assertIn("# Evidence Join Qualification", m1["markdown"])
+        self.assertIn("## Joined Criteria", m1["markdown"])
+        self.assertIn("## Extra Task-Only Refs", m1["markdown"])
+        self.assertIn("## Findings", m1["markdown"])
+        self.assertIn(r"owner/repo\|c 1", m1["markdown"])
+        self.assertIn(r"gap\|one, gap two", m1["markdown"])
+        self.assertNotIn(r"\\|", m1["markdown"])
+        self.assertEqual(m1["authority"], "advisory_only")
+        self.assertIs(m1["grants_execution_authority"], False)
+        self.assertIs(m1["task_level_promotion_allowed"], False)
+        self.assertIs(m1["auto_import"], False)
+        self.assertIs(m1["acceptance_granted"], False)
+        self.assertEqual(m1["production_gate"], "HOLD")
+
+        for bad_schema in ({}, {"schema": "wrong"}):
+            with self.assertRaises(ValueError):
+                render_evidence_join_qualification_markdown(bad_schema)
+
+        secret_val = "s" + "k-" + ("G" * 24)
+        host_val = "/h" + "ome/grace/file"
+        pan_val = "4111" + (" 1111" * 3)
+        for bad_val, expected in (
+            (secret_val, "secret_pattern_detected"),
+            (host_val, "host_path_leak"),
+            (pan_val, "payment_card_pan_forbidden"),
+        ):
+            with self.assertRaisesRegex(ValueError, expected):
+                render_evidence_join_qualification_markdown(
+                    dict(report, findings=[bad_val])
+                )
 
     def test_rejects_task_criteria_count_mismatch(self) -> None:
         report = _base_report()

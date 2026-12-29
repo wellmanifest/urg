@@ -19,6 +19,9 @@ from collections.abc import Mapping
 from typing import Any
 
 EVIDENCE_JOIN_QUALIFIER_SCHEMA = "wellmanifest.urg/evidence-join-qualification/v1alpha1"
+EVIDENCE_JOIN_MARKDOWN_SCHEMA = (
+    "wellmanifest.urg/evidence-join-qualification-markdown/v1alpha1"
+)
 _ALLOWED_EVAL_STATUSES = frozenset({"EVIDENCE_BOUND", "UNKNOWN", "CONFLICT"})
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _SHA256_PREFIXED_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
@@ -320,3 +323,106 @@ def qualify_evaluations_task_audit_join(
         task_audit_count=len(task_audits_by_ref),
         findings=findings,
     )
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_evidence_join_qualification_markdown(
+    report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Render an evidence-join qualification report as deterministic Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != EVIDENCE_JOIN_QUALIFIER_SCHEMA
+    ):
+        raise ValueError("invalid_evidence_join_qualification_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Evidence Join Qualification",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}` | `source_scope`: `{_md_cell(report.get('source_scope'))}`",
+        (
+            f"- `counts`: unique_criteria=`{_md_cell(counts.get('unique_criteria'))}`"
+            f" | evidence_bound=`{_md_cell(counts.get('evidence_bound'))}`"
+            f" | unknown=`{_md_cell(counts.get('unknown'))}`"
+            f" | conflict=`{_md_cell(counts.get('conflict'))}`"
+            f" | accepted=`{_md_cell(counts.get('accepted'))}`"
+            f" | task_audits=`{_md_cell(counts.get('task_audits'))}`"
+            f" | extra_task_only_rows=`{_md_cell(counts.get('extra_task_only_rows'))}`"
+        ),
+        (
+            "- `authority`: `advisory_only`"
+            " | `grants_execution_authority`: `false`"
+            " | `task_level_promotion_allowed`: `false`"
+            " | `auto_import`: `false`"
+            " | `acceptance_granted`: `false`"
+            " | `production_gate`: `HOLD`"
+        ),
+        "",
+        "## Joined Criteria",
+        "",
+    ]
+    rows = report.get("joined_rows")
+    if isinstance(rows, list) and rows:
+        lines.extend(
+            [
+                "| Criterion ID | Ver | Task Ref | Label | Status | Evidence Ref | File Status | Gap Codes |",
+                "|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for row in rows:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('version'))}`"
+                f" | `{_md_cell(row.get('task_ref'))}` | `{_md_cell(row.get('review_label'))}`"
+                f" | `{_md_cell(row.get('status'))}` | `{_md_cell(row.get('evidence_ref'))}`"
+                f" | `{_md_cell(row.get('file_status'))}` | {_md_cell(row.get('gap_codes') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    for heading, key in (
+        ("Extra Task-Only Refs", "extra_task_only_refs"),
+        ("Findings", "findings"),
+    ):
+        lines.extend(["", f"## {heading}", ""])
+        items = report.get(key)
+        if isinstance(items, list) and items:
+            for item in items:
+                lines.append(f"- `{_md_cell(item)}`")
+        else:
+            lines.append("_none_")
+
+    markdown = "\n".join(lines) + "\n"
+    markdown_digest = "sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest()
+    return {
+        "schema": EVIDENCE_JOIN_MARKDOWN_SCHEMA,
+        "valid": True,
+        "status": _md_cell(report.get("status")),
+        "report_digest": _md_cell(report.get("report_digest")),
+        "markdown_digest": markdown_digest,
+        "markdown": markdown,
+        "authority": "advisory_only",
+        "grants_execution_authority": False,
+        "task_level_promotion_allowed": False,
+        "auto_import": False,
+        "acceptance_granted": False,
+        "production_gate": "HOLD",
+    }
