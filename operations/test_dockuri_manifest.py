@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 9)
+        self.assertEqual(len(ops), 10)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -148,6 +148,24 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(join_props["auto_import"]["const"], False)
         self.assertIs(join_props["acceptance_granted"]["const"], False)
         self.assertEqual(join_props["production_gate"]["const"], "HOLD")
+
+        ext_idx = by_id["verify_against_external_source_index"]
+        self.assertEqual(ext_idx["uri"], "proc://wellmanifest-urg/verify-external-source-index/v1")
+        self.assertEqual(ext_idx["effects"], ["pure"])
+        self.assertIn("external-source-index", ext_idx["tags"])
+        self.assertIn("atlas-r660", ext_idx["tags"])
+        ext_idx_props = ext_idx["outputSchema"]["properties"]
+        self.assertEqual(
+            ext_idx_props["schema"]["const"],
+            "wellmanifest.urg/external-source-index-verification/v1alpha1",
+        )
+        self.assertEqual(ext_idx_props["authority"]["const"], "advisory_only")
+        self.assertIs(ext_idx_props["grants_execution_authority"]["const"], False)
+        self.assertIs(ext_idx_props["self_authenticating_accepted"]["const"], False)
+        self.assertIs(ext_idx_props["task_level_promotion_allowed"]["const"], False)
+        self.assertIs(ext_idx_props["auto_import"]["const"], False)
+        self.assertIs(ext_idx_props["acceptance_granted"]["const"], False)
+        self.assertEqual(ext_idx_props["production_gate"]["const"], "HOLD")
 
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -299,6 +317,61 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertEqual(res["counts"]["accepted"], 0)
         self.assertEqual(res["authority"], "advisory_only")
         self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["task_level_promotion_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_verify_against_external_source_index_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o for o in manifest["operations"] if o["id"] == "verify_against_external_source_index"
+        )
+        module = _load_module_from_path("standard/external_source_index_verifier.py")
+        sha = "a" * 64
+        res = module.verify_against_external_source_index(
+            audit_reports=[
+                {
+                    "task_audits": [
+                        {
+                            "task_ref": "owner/repo/t-01",
+                            "evidence_ref": "owner/repo/docs/evidence/t-01.json",
+                            "file_status": "VALID_JSON_BOUND",
+                            "file_sha256": sha,
+                        }
+                    ],
+                    "evaluations": [
+                        {
+                            "criterion_id": "owner/repo/t-01#c1",
+                            "task_ref": "owner/repo/t-01",
+                            "version": 1,
+                            "status": "EVIDENCE_BOUND",
+                        }
+                    ],
+                }
+            ],
+            external_source_index={
+                "owner/repo/t-01#c1": {
+                    "task_ref": "owner/repo/t-01",
+                    "version": 1,
+                    "evidence_ref": "owner/repo/docs/evidence/t-01.json",
+                    "file_sha256": sha,
+                    "independent_verifier_verified": True,
+                }
+            },
+            expected_unique_criteria=1,
+        )
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/external-source-index-verification/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "VERIFIED")
+        self.assertEqual(res["counts"]["accepted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["self_authenticating_accepted"], False)
         self.assertIs(res["task_level_promotion_allowed"], False)
         self.assertIs(res["auto_import"], False)
         self.assertIs(res["acceptance_granted"], False)
