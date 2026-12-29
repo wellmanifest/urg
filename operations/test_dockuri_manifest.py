@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for operations/dockuri.json read-only catalog manifest."""
+
+from __future__ import annotations
+
+import importlib.util
+import inspect
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STANDARD_DIR = ROOT / "standard"
+MANIFEST_PATH = ROOT / "operations" / "dockuri.json"
+SECRET_PATTERN = re.compile(
+    r"(?:ghp_|github_pat_|sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|PRIVATE KEY|bearer\s+[A-Za-z0-9._-]{16,})",
+    re.IGNORECASE,
+)
+
+
+def _load_strict(path: Path) -> dict:
+    def unique_object(pairs: list[tuple[str, object]]) -> dict:
+        result: dict = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+
+
+def _load_module_from_path(rel_path: str):
+    if str(STANDARD_DIR) not in sys.path:
+        sys.path.insert(0, str(STANDARD_DIR))
+    path = ROOT / rel_path
+    module_name = f"urg_manifest_{path.stem}"
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class UrgDockuriManifestTests(unittest.TestCase):
+    def test_manifest_is_closed_read_only_and_secret_free(self) -> None:
+        raw_text = MANIFEST_PATH.read_text(encoding="utf-8")
+        self.assertIsNone(SECRET_PATTERN.search(raw_text))
+
+        manifest = _load_strict(MANIFEST_PATH)
+        self.assertEqual(manifest["schema"], "wellmanifest.dockuri/manifest/v1")
+        self.assertEqual(manifest["app"], "wellmanifest-urg")
+        self.assertEqual(manifest["repository"], "https://github.com/wellmanifest/urg")
+        self.assertEqual(manifest["authority"], "catalog_only_no_execution_grant")
+        self.assertIs(manifest["grants_execution_authority"], False)
+
+        ops = manifest["operations"]
+        self.assertEqual(len(ops), 4)
+        ids = [op["id"] for op in ops]
+        uris = [op["uri"] for op in ops]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(uris), len(set(uris)))
+
+        for op in ops:
+            self.assertTrue(op["uri"].startswith("proc://wellmanifest-urg/"))
+            self.assertTrue(op["uri"].endswith("/v1"))
+            self.assertTrue(op["effects"])
+            self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
+            self.assertEqual(op["inputSchema"]["type"], "object")
+            self.assertIs(op["inputSchema"]["additionalProperties"], False)
+            self.assertEqual(op["outputSchema"]["type"], "object")
+
+    def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        for op in manifest["operations"]:
+            rel_path, symbol = op["runtimeRef"].split(":", 1)
+            self.assertTrue(rel_path.startswith("standard/"), rel_path)
+            module = _load_module_from_path(rel_path)
+            target = getattr(module, symbol, None)
+            self.assertTrue(callable(target), f"{op['runtimeRef']} is not callable")
+            params = set(inspect.signature(target).parameters)
+            declared_props = set(op["inputSchema"]["properties"])
+            required = set(op["inputSchema"]["required"])
+            self.assertTrue(
+                required.issubset(params),
+                f"{op['id']} required params {sorted(required - params)} absent from {sorted(params)}",
+            )
+            self.assertTrue(
+                declared_props.issubset(params),
+                f"{op['id']} declared params {sorted(declared_props - params)} absent from {sorted(params)}",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
