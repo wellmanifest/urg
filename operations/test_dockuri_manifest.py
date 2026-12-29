@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 16)
+        self.assertEqual(len(ops), 17)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -691,6 +691,51 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_evidence_gaps_markdown({"schema": "invalid"})
+
+    def test_render_criterion_evidence_file_audit_markdown_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_criterion_evidence_file_audit_markdown"
+        )
+        module = _load_module_from_path("standard/criterion_evidence.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            report = module.audit_criterion_evidence_files(
+                priority_scope="atlas:r665:smoke",
+                as_of="2026-12-29T18:00:00Z",
+                criteria=[
+                    {
+                        "criterion_id": "owner/repo/t-01#c1",
+                        "task_ref": "owner/repo/t-01",
+                        "review_label": "P01",
+                        "version": 1,
+                        "description": "Synthetic criterion.",
+                    }
+                ],
+                task_evidence_refs={"owner/repo/t-01": "owner/repo/absent.json"},
+                workspace_root=Path(tmp),
+            )
+        res = module.render_criterion_evidence_file_audit_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/criterion-evidence-file-audit-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "UNKNOWN")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# Criterion Evidence File Audit", res["markdown"])
+        self.assertIn("## Task Audits", res["markdown"])
+        self.assertEqual(res, module.render_criterion_evidence_file_audit_markdown(report))
+        self.assertIs(res["authority"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["execution_allowed"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_criterion_evidence_file_audit_markdown({"schema": "invalid"})
 
 
 if __name__ == "__main__":

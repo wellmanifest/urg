@@ -809,6 +809,53 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_criterion_evidence_file_audit_markdown",
+      "name": "render_criterion_evidence_file_audit_markdown",
+      "uri": "proc://wellmanifest-urg/render-criterion-evidence-file-audit-markdown/v1",
+      "desc": "Render a criterion evidence file-audit report as deterministic read-only Markdown after HOLD and hygiene validation without granting authority or acceptance.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/criterion_evidence.py:render_criterion_evidence_file_audit_markdown",
+      "tags": ["urg", "criterion-evidence", "markdown", "atlas-r665"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "report_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/criterion-evidence-file-audit-markdown/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
