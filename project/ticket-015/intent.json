@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-015",
+  "summary": "Add read-only workspace criterion evidence-file auditor",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-015/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/criterion_evidence.py",
+    "tests/test_criterion_evidence.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "5f9501da6c3c7bb73552a6076d9a0279466ac956",
+    "targetBranch": "main",
+    "outcome": "Add fail-closed, symlink-safe, host-path-free read-only workspace evidence-file auditor (audit_criterion_evidence_files) to standard/criterion_evidence.py for Atlas r6.54 Priority A without modifying extract_criterion_evidence_gaps or granting authority.",
+    "nonGoals": [
+      "Modifying extract_criterion_evidence_gaps behavior or existing schemas.",
+      "Touching operations/dockuri.json in this application ticket (deferred to integration follow-up).",
+      "Touching foreign worktree ticket-007."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extend standard/criterion_evidence.py with pure-stdlib audit_criterion_evidence_files reusing _validate_criterion, _evaluate_record, _assert_hygiene, and _canonical_sha256, enforcing symlink/traversal/size/strict-JSON/digest checks and never leaking workspace_root paths or secrets.",
+      "components": [
+        {
+          "name": "criterion-evidence",
+          "paths": [
+            "standard/criterion_evidence.py",
+            "tests/test_criterion_evidence.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add audit_criterion_evidence_files in standard/criterion_evidence.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/criterion_evidence.py tests/test_criterion_evidence.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q"
+        ],
+        "evidence": "All unit tests pass with zero skips and zero ruff errors."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -v"
+        ],
+        "evidence": "Existing DockURI manifest tests remain green."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS with 0 errors and 0 warnings."
+      }
+    ]
+  }
+}
