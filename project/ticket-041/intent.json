@@ -1,0 +1,77 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-041",
+  "summary": "Add standalone Markdown renderer for URG gap lifecycle summaries",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-041/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/lifecycle_markdown.py",
+    "tests/test_lifecycle_markdown.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "f87e04f4b2e9c07b176db0505dd5a2d28f75b4a6",
+    "targetBranch": "main",
+    "outcome": "Add standalone standard/lifecycle_markdown.py with render_lifecycle_summary_markdown() (leaving docs/evidence/PR-9.json-pinned standard/lifecycle.py and tests/test_lifecycle.py untouched), plus deterministic and fail-closed unit tests in tests/test_lifecycle_markdown.py.",
+    "nonGoals": [
+      "Modifying standard/lifecycle.py, tests/test_lifecycle.py, operations/dockuri.json, or foreign ticket-007."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer preserving the PR-9.json SHA-256 pin on standard/lifecycle.py.",
+      "components": [
+        {
+          "name": "urg-lifecycle-markdown",
+          "paths": [
+            "standard/lifecycle_markdown.py",
+            "tests/test_lifecycle_markdown.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_lifecycle_summary_markdown() in standalone standard/lifecycle_markdown.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s operations -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-041/README.md"
+      }
+    ]
+  }
+}
