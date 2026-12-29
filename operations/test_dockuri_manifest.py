@@ -73,6 +73,8 @@ class UrgDockuriManifestTests(unittest.TestCase):
             self.assertEqual(op["inputSchema"]["type"], "object")
             self.assertIs(op["inputSchema"]["additionalProperties"], False)
             self.assertEqual(op["outputSchema"]["type"], "object")
+            self.assertIs(op["outputSchema"]["additionalProperties"], False)
+            self.assertNotEqual(op["outputSchema"], {"type": "object"})
 
         by_id = {op["id"]: op for op in ops}
         agg = by_id["read_evidence_gaps"]
@@ -947,6 +949,56 @@ class UrgDockuriManifestTests(unittest.TestCase):
         bad_path = {**ev, "frame": "/h" + "ome/alice/private"}
         with self.assertRaisesRegex(ValueError, "host_path_leak"):
             md_mod.render_evidence_record_markdown(bad_path)
+
+    def test_first_four_closed_output_schemas_match_live_invocations(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        ref = _load_module_from_path("standard/reference.py")
+        lc = _load_module_from_path("standard/lifecycle.py")
+
+        gap = json.loads((ROOT / "examples" / "gap.json").read_text(encoding="utf-8"))
+        ev = json.loads((ROOT / "examples" / "evidence.json").read_text(encoding="utf-8"))
+        as_of = "urt:v1:instant:2026-12-24T12:00:00Z"
+
+        res_gap = ref.validate_gap(gap)
+        self.assertEqual(set(res_gap.keys()), set(by_id["validate_gap"]["outputSchema"]["required"]))
+
+        res_assess = ref.assess(gap, [ev], as_of=as_of, accepted_sources=[ev["source"]])
+        self.assertEqual(set(res_assess.keys()), set(by_id["assess_gap"]["outputSchema"]["required"]))
+
+        res_replay = ref.replay([gap], [ev], as_of=as_of, accepted_sources=[ev["source"]])
+        self.assertEqual(set(res_replay.keys()), set(by_id["replay_gap_history"]["outputSchema"]["required"]))
+        self.assertEqual(
+            set(res_replay["assessment"].keys()),
+            set(by_id["replay_gap_history"]["outputSchema"]["properties"]["assessment"]["required"]),
+        )
+        for rev in res_replay["reviews"]:
+            self.assertEqual(
+                set(rev.keys()),
+                set(by_id["replay_gap_history"]["outputSchema"]["properties"]["reviews"]["items"]["required"]),
+            )
+
+        transition = {
+            "id": "urn:uritime:event:lc-001",
+            "gap": gap["id"],
+            "event": "opened",
+            "recorded_at": as_of,
+            "as_of": as_of,
+            "source_revision": "0" * 40,
+            "actor": "urn:example:agent:builder",
+            "verifier": "urn:example:agent:verifier",
+            "assessment_digest": None,
+        }
+        res_lc = lc.verify_lifecycle_history(
+            [gap],
+            [ev],
+            [transition],
+            accepted_sources=[ev["source"]],
+        )
+        self.assertEqual(
+            set(res_lc.keys()),
+            set(by_id["verify_lifecycle_history"]["outputSchema"]["required"]),
+        )
 
 
 if __name__ == "__main__":
