@@ -997,6 +997,53 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_gap_definition_markdown",
+      "name": "render_gap_definition_markdown",
+      "uri": "proc://wellmanifest-urg/render-gap-definition-markdown/v1",
+      "desc": "Validate and render a URG gap definition as deterministic read-only Markdown from a standalone module after schema, HOLD, and hygiene validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/gap_markdown.py:render_gap_definition_markdown",
+      "tags": ["urg", "gap", "markdown", "atlas-r667"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap"],
+        "properties": {
+          "gap": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "gap_id",
+          "gap_digest",
+          "markdown_digest",
+          "markdown",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/gap-definition-markdown/v1alpha1"},
+          "valid": {"const": true},
+          "gap_id": {"type": "string"},
+          "gap_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "markdown": {"type": "string"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
