@@ -177,6 +177,68 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "extract_criterion_evidence_gaps",
+      "name": "extract_criterion_evidence_gaps",
+      "uri": "proc://wellmanifest-urg/extract-criterion-evidence-gaps/v1",
+      "desc": "Extract missing, stale, incomplete, self-verified, or conflicting evidence references for bounded versioned criteria without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/criterion_evidence.py:extract_criterion_evidence_gaps",
+      "tags": ["urg", "criterion-evidence", "evidence-gaps", "atlas-r654-priority-a"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["priority_scope", "as_of", "criteria"],
+        "properties": {
+          "priority_scope": {"type": "string", "minLength": 1},
+          "as_of": {"type": "string", "minLength": 1},
+          "criteria": {"type": "array", "items": {"type": "object"}},
+          "evidence_records": {"type": "array", "items": {"type": "object"}},
+          "require_independent_verifier": {"type": "boolean"},
+          "max_criteria": {"type": "integer", "minimum": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "priority_scope",
+          "as_of",
+          "status",
+          "counts",
+          "priority_cards_summary",
+          "evaluations",
+          "missing_evidence_refs",
+          "conflicts",
+          "report_digest",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/criterion-evidence-gaps/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "priority_scope": {"type": "string"},
+          "as_of": {"type": "string"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "counts": {"type": "object"},
+          "priority_cards_summary": {"type": "object"},
+          "evaluations": {"type": "array", "items": {"type": "object"}},
+          "missing_evidence_refs": {"type": "array", "items": {"type": "object"}},
+          "conflicts": {"type": "array", "items": {"type": "object"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
