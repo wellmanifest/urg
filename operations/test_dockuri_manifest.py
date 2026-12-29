@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 12)
+        self.assertEqual(len(ops), 13)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -474,6 +474,78 @@ class UrgDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.render_text_gap_source_resolution_markdown({"schema": "invalid"})
+
+    def test_render_external_source_index_verification_markdown_synthetic_invocation(
+        self,
+    ) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(
+            o
+            for o in manifest["operations"]
+            if o["id"] == "render_external_source_index_verification_markdown"
+        )
+        module = _load_module_from_path("standard/external_source_index_verifier.py")
+        sha1 = "1" * 64
+        report = module.verify_against_external_source_index(
+            audit_reports=[
+                {
+                    "task_audits": [
+                        {
+                            "task_ref": "o/r/t-1",
+                            "evidence_ref": "o/r/docs/e1.json",
+                            "file_status": "VALID_JSON_BOUND",
+                            "file_sha256": sha1,
+                        }
+                    ],
+                    "evaluations": [
+                        {
+                            "criterion_id": "c-1",
+                            "task_ref": "o/r/t-1",
+                            "version": 1,
+                            "status": "EVIDENCE_BOUND",
+                            "evidence_refs": ["o/r/docs/e1.json"],
+                        }
+                    ],
+                }
+            ],
+            external_source_index={
+                "c-1": {
+                    "task_ref": "o/r/t-1",
+                    "version": 1,
+                    "evidence_ref": "o/r/docs/e1.json",
+                    "file_sha256": sha1,
+                    "independent_verifier_verified": True,
+                }
+            },
+            expected_unique_criteria=1,
+        )
+        res = module.render_external_source_index_verification_markdown(report)
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(
+            res["schema"],
+            "wellmanifest.urg/external-source-index-verification-markdown/v1alpha1",
+        )
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "VERIFIED")
+        self.assertEqual(res["report_digest"], report["report_digest"])
+        self.assertIn("# External Source-Index Verification", res["markdown"])
+        self.assertIn("## Verified Evaluations", res["markdown"])
+        self.assertIn("## Demotions", res["markdown"])
+        self.assertEqual(
+            res, module.render_external_source_index_verification_markdown(report)
+        )
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["self_authenticating_accepted"], False)
+        self.assertIs(res["task_level_promotion_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
+
+        with self.assertRaises(ValueError):
+            module.render_external_source_index_verification_markdown(
+                {"schema": "invalid"}
+            )
 
 
 if __name__ == "__main__":
