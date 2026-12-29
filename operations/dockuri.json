@@ -307,6 +307,79 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "prioritize_planfile_text_gaps",
+      "name": "prioritize_planfile_text_gaps",
+      "uri": "proc://wellmanifest-urg/prioritize-planfile-text-gaps/v1",
+      "desc": "Rank active missing Planfile criterion text gaps by missing source_ref cluster size read-only while rejecting stale lists, blanket imports, and unverified live state without promoting criteria or granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/planfile_gap_priority.py:prioritize_planfile_text_gaps",
+      "tags": ["urg", "planfile", "text-gaps", "atlas-r658"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["list_revision", "live_verified_at", "gaps"],
+        "properties": {
+          "list_revision": {"type": "string", "minLength": 1},
+          "live_verified_at": {"type": "string", "minLength": 1},
+          "gaps": {"type": "array", "items": {"type": "object"}},
+          "superseded_lists": {"type": "array", "items": {"type": "string"}},
+          "canonical_unknown_criteria_count": {"type": "integer", "minimum": 0}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "list_revision",
+          "live_verified_at",
+          "total_gaps",
+          "missing_source_ref_gaps",
+          "missing_source_ref_ratio",
+          "deduplicated_count",
+          "unverified_live_state_count",
+          "local_test_only_count",
+          "canonical_unknown_criteria_count",
+          "criteria_promoted",
+          "priority_clusters",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "blanket_import_allowed",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.urg/planfile-gap-priority/v1alpha1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["READY_FOR_PROPOSAL", "HOLD"]},
+          "list_revision": {"type": "string"},
+          "live_verified_at": {"type": "string"},
+          "total_gaps": {"type": "integer", "minimum": 0},
+          "missing_source_ref_gaps": {"type": "integer", "minimum": 0},
+          "missing_source_ref_ratio": {"type": ["number", "null"]},
+          "deduplicated_count": {"type": "integer", "minimum": 0},
+          "unverified_live_state_count": {"type": "integer", "minimum": 0},
+          "local_test_only_count": {"type": "integer", "minimum": 0},
+          "canonical_unknown_criteria_count": {"type": "integer", "minimum": 0},
+          "criteria_promoted": {"const": 0},
+          "priority_clusters": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "blanket_import_allowed": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

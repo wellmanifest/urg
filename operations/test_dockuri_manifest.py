@@ -59,7 +59,7 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 7)
+        self.assertEqual(len(ops), 8)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -114,6 +114,23 @@ class UrgDockuriManifestTests(unittest.TestCase):
         self.assertIs(aud_props["execution_allowed"]["const"], False)
         self.assertIs(aud_props["acceptance_granted"]["const"], False)
         self.assertEqual(aud_props["production_gate"]["const"], "HOLD")
+
+        pri = by_id["prioritize_planfile_text_gaps"]
+        self.assertEqual(pri["uri"], "proc://wellmanifest-urg/prioritize-planfile-text-gaps/v1")
+        self.assertEqual(pri["effects"], ["pure"])
+        self.assertIn("atlas-r658", pri["tags"])
+        pri_props = pri["outputSchema"]["properties"]
+        self.assertEqual(
+            pri_props["schema"]["const"],
+            "wellmanifest.urg/planfile-gap-priority/v1alpha1",
+        )
+        self.assertEqual(pri_props["criteria_promoted"]["const"], 0)
+        self.assertEqual(pri_props["authority"]["const"], "advisory_only")
+        self.assertIs(pri_props["grants_execution_authority"]["const"], False)
+        self.assertIs(pri_props["blanket_import_allowed"]["const"], False)
+        self.assertIs(pri_props["auto_import"]["const"], False)
+        self.assertIs(pri_props["acceptance_granted"]["const"], False)
+        self.assertEqual(pri_props["production_gate"]["const"], "HOLD")
 
     def test_runtime_refs_resolve_to_callables_and_match_required_params(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -192,6 +209,38 @@ class UrgDockuriManifestTests(unittest.TestCase):
             self.assertIs(res["authority"], False)
             self.assertIs(res["acceptance_granted"], False)
             self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_prioritize_planfile_text_gaps_synthetic_invocation(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        op = next(o for o in manifest["operations"] if o["id"] == "prioritize_planfile_text_gaps")
+        module = _load_module_from_path("standard/planfile_gap_priority.py")
+        res = module.prioritize_planfile_text_gaps(
+            list_revision="r6.58:synthetic",
+            live_verified_at="2026-12-29T14:47:54Z",
+            gaps=[
+                {
+                    "task_id": "owner/repo/t-01",
+                    "repo": "owner/repo",
+                    "criterion_id": "owner/repo/t-01#c1",
+                    "live_state_verified": True,
+                    "source_ref": None,
+                }
+            ],
+            superseded_lists=["r6.50:old"],
+        )
+        self.assertEqual(set(res.keys()), set(op["outputSchema"]["required"]))
+        self.assertEqual(res["schema"], "wellmanifest.urg/planfile-gap-priority/v1alpha1")
+        self.assertEqual(res["status"], "READY_FOR_PROPOSAL")
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["total_gaps"], 1)
+        self.assertEqual(res["missing_source_ref_gaps"], 1)
+        self.assertEqual(res["criteria_promoted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["blanket_import_allowed"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
